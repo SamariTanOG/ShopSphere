@@ -47,44 +47,65 @@ export function AppContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Sync with browser URL hash
+  // Sync with browser standard URL pathname (HTML5 History API)
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('/product/')) {
-        const id = hash.replace('/product/', '');
-        setSelectedProductId(id);
-        setCurrentPage('product-detail');
-      } else if (hash === '/wishlist') {
+    const parseRoute = (pathname: string) => {
+      // Normalize pathname
+      const path = pathname.replace(/\/+$/, '') || '/';
+
+      if (path.startsWith('/product/')) {
+        const id = path.replace('/product/', '').split('/')[0];
+        if (id) {
+          setSelectedProductId(id);
+          setCurrentPage('product-detail');
+        } else {
+          setCurrentPage('landing');
+        }
+      } else if (path === '/wishlist') {
         setCurrentPage('wishlist');
-      } else if (hash === '/checkout') {
+      } else if (path === '/checkout') {
         setCurrentPage('checkout');
-      } else if (hash === '/auth') {
+      } else if (path === '/auth') {
         setCurrentPage('auth');
-      } else if (hash === '/order-success') {
+      } else if (path === '/order-success') {
         setCurrentPage('order-success');
-      } else if (hash === '/' || hash === '') {
+      } else {
         setCurrentPage('landing');
       }
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    // Initial check
-    if (window.location.hash) {
-      handleHashChange();
-    }
+    const handleLocationChange = () => {
+      // Clean up legacy hash if present (e.g. #/wishlist -> /wishlist)
+      if (window.location.hash && window.location.hash.startsWith('#/')) {
+        const cleanPath = window.location.hash.replace('#', '');
+        window.history.replaceState({}, '', cleanPath);
+        parseRoute(cleanPath);
+        return;
+      }
+      parseRoute(window.location.pathname);
+    };
 
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    handleLocationChange();
+    window.addEventListener('popstate', handleLocationChange);
+    return () => window.removeEventListener('popstate', handleLocationChange);
   }, []);
 
   const navigateTo = (page: AppPage, productId?: string) => {
-    setCurrentPage(page);
-    if (productId) {
+    let targetPath = '/';
+    if (page === 'product-detail' && productId) {
+      targetPath = `/product/${productId}`;
       setSelectedProductId(productId);
-      window.location.hash = `/product/${productId}`;
+    } else if (page === 'landing') {
+      targetPath = '/';
     } else {
-      window.location.hash = page === 'landing' ? '/' : `/${page}`;
+      targetPath = `/${page}`;
     }
+
+    // Only push if path changed
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

@@ -29,6 +29,19 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
+  const handleSectionScroll = (sectionId: string) => {
+    if (currentPage !== 'landing') {
+      onNavigate('landing');
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      const el = document.getElementById(sectionId);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <header className="navbar-wrapper">
       <div className="navbar-announcement">
@@ -83,19 +96,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </li>
           <li>
-            <a href="#featured-products" className="nav-link" onClick={() => onNavigate('landing')}>
+            <button
+              type="button"
+              className="nav-link"
+              onClick={() => handleSectionScroll('featured-products')}
+            >
               Featured
-            </a>
+            </button>
           </li>
           <li>
-            <a href="#deals" className="nav-link" onClick={() => onNavigate('landing')}>
+            <button
+              type="button"
+              className="nav-link"
+              onClick={() => handleSectionScroll('deals')}
+            >
               Deals
-            </a>
+            </button>
           </li>
           <li>
-            <a href="#testimonials" className="nav-link" onClick={() => onNavigate('landing')}>
+            <button
+              type="button"
+              className="nav-link"
+              onClick={() => handleSectionScroll('testimonials')}
+            >
               Reviews
-            </a>
+            </button>
           </li>
         </ul>
 
@@ -233,24 +258,33 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               My Wishlist ({wishlistCount})
             </button>
-            <a
-              href="#featured-products"
-              onClick={() => setMobileMenuOpen(false)}
+            <button
+              type="button"
+              onClick={() => {
+                handleSectionScroll('featured-products');
+                setMobileMenuOpen(false);
+              }}
             >
               Featured Collection
-            </a>
-            <a
-              href="#deals"
-              onClick={() => setMobileMenuOpen(false)}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleSectionScroll('deals');
+                setMobileMenuOpen(false);
+              }}
             >
               Flash Deals
-            </a>
-            <a
-              href="#testimonials"
-              onClick={() => setMobileMenuOpen(false)}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleSectionScroll('testimonials');
+                setMobileMenuOpen(false);
+              }}
             >
               Customer Reviews
-            </a>
+            </button>
           </div>
           <div className="mobile-menu-bottom">
             <div className="mobile-theme-row">

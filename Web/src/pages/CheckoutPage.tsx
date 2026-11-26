@@ -25,27 +25,27 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   // Stepper state: 1 = Shipping, 2 = Payment, 3 = Review
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
-  // Shipping Form State
+  // Shipping Form State - starts empty so clean placeholder examples are displayed
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
-    fullName: currentUser?.name || 'Alex Morgan',
-    email: currentUser?.email || 'alex.morgan@shopsphere.io',
-    phone: '+1 (555) 234-5678',
-    street: '742 Evergreen Terrace',
-    apartment: 'Suite 4B',
-    city: 'San Francisco',
-    state: 'CA',
-    zipCode: '94107',
+    fullName: currentUser?.name || '',
+    email: currentUser?.email || '',
+    phone: '',
+    street: '',
+    apartment: '',
+    city: '',
+    state: '',
+    zipCode: '',
     country: 'United States',
   });
 
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod>('standard');
 
-  // Payment Form State
+  // Payment Form State - starts empty so clean placeholder examples are displayed
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('credit_card');
-  const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8829');
-  const [cardHolder, setCardHolder] = useState(currentUser?.name || 'Alex Morgan');
-  const [cardExpiry, setCardExpiry] = useState('08/28');
-  const [cardCvv, setCardCvv] = useState('492');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardHolder, setCardHolder] = useState(currentUser?.name || '');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
 
   // Promo Code State
@@ -311,7 +311,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   {errors.street && <span className="field-error">{errors.street}</span>}
                 </div>
 
-                <div className="form-row three-cols">
+                <div className="form-row four-cols">
                   <div className="form-group">
                     <label htmlFor="apartment">Apt, Suite, Unit</label>
                     <input
@@ -319,7 +319,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       type="text"
                       value={shippingAddress.apartment}
                       onChange={(e) => setShippingAddress({ ...shippingAddress, apartment: e.target.value })}
-                      placeholder="Optional"
+                      placeholder="e.g. Apt 4B (opt)"
                     />
                   </div>
 
@@ -330,9 +330,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       type="text"
                       value={shippingAddress.city}
                       onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })}
-                      placeholder="City"
+                      placeholder="e.g. San Francisco"
                     />
                     {errors.city && <span className="field-error">{errors.city}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="state">State / Province</label>
+                    <input
+                      id="state"
+                      type="text"
+                      value={shippingAddress.state}
+                      onChange={(e) => setShippingAddress({ ...shippingAddress, state: e.target.value })}
+                      placeholder="e.g. CA"
+                    />
                   </div>
 
                   <div className="form-group">
@@ -342,7 +353,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       type="text"
                       value={shippingAddress.zipCode}
                       onChange={(e) => setShippingAddress({ ...shippingAddress, zipCode: e.target.value })}
-                      placeholder="ZIP"
+                      placeholder="e.g. 94107"
                     />
                     {errors.zipCode && <span className="field-error">{errors.zipCode}</span>}
                   </div>
@@ -487,7 +498,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       type="text"
                       value={cardHolder}
                       onChange={(e) => setCardHolder(e.target.value)}
-                      placeholder="Alex Morgan"
+                      placeholder="e.g. Alex Morgan"
                     />
                     {errors.cardHolder && <span className="field-error">{errors.cardHolder}</span>}
                   </div>
@@ -501,7 +512,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         type="text"
                         value={cardNumber}
                         onChange={(e) => setCardNumber(e.target.value)}
-                        placeholder="4532 0000 0000 0000"
+                        placeholder="e.g. 4532 8920 1204 8829"
                         maxLength={19}
                       />
                     </div>
@@ -516,7 +527,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         type="text"
                         value={cardExpiry}
                         onChange={(e) => setCardExpiry(e.target.value)}
-                        placeholder="08/28"
+                        placeholder="MM/YY (e.g. 08/28)"
                         maxLength={5}
                       />
                       {errors.cardExpiry && <span className="field-error">{errors.cardExpiry}</span>}
@@ -529,7 +540,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         type="password"
                         value={cardCvv}
                         onChange={(e) => setCardCvv(e.target.value)}
-                        placeholder="•••"
+                        placeholder="e.g. 492"
                         maxLength={4}
                       />
                       {errors.cardCvv && <span className="field-error">{errors.cardCvv}</span>}

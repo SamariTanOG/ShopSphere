@@ -213,8 +213,8 @@
 
 .brand-name {
   font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 
@@ -559,9 +559,9 @@
 
 .hero-title {
   font-size: 3.2rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -1.5px;
+  letter-spacing: -0.02em;
   margin-bottom: 20px;
   color: var(--text-primary);
 }
@@ -654,7 +654,7 @@
 
 .badge-title {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -705,7 +705,7 @@
 
 .price-curr {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--accent-primary);
 }
 
@@ -789,8 +789,8 @@
 
 .section-title {
   font-size: 2.2rem;
-  font-weight: 800;
-  letter-spacing: -0.8px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   margin-bottom: 12px;
 }
@@ -958,7 +958,7 @@
   background: #ef4444;
   color: #ffffff;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 4px 10px;
   border-radius: var(--radius-full);
 }
@@ -1065,7 +1065,7 @@
 
 .price-current {
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1136,7 +1136,7 @@
 
 .deals-heading {
   font-size: 2.2rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.2;
   margin-bottom: 12px;
   color: #ffffff;
@@ -1169,7 +1169,7 @@
 
 .timer-val {
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -1211,7 +1211,7 @@
 .coupon-code-text {
   display: block;
   font-size: 2rem;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 2px;
   color: #fbbf24;
   margin-bottom: 14px;
@@ -1536,7 +1536,7 @@
   justify-content: space-between;
   align-items: baseline;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-top: 10px;
   padding-top: 10px;
@@ -1591,7 +1591,7 @@
 
 .newsletter-title {
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 6px 0 8px;
 }
@@ -1806,7 +1806,7 @@
 
 .auth-perks-title {
   font-size: 1.8rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
   margin-bottom: 12px;
   color: #ffffff;
@@ -1925,10 +1925,10 @@
 
 .auth-heading {
   font-size: 1.85rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 6px;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.01em;
 }
 
 .auth-subheading {
@@ -2231,7 +2231,7 @@
 
 .modal-title {
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 8px;
 }
@@ -2483,7 +2483,7 @@
   background-color: #ef4444;
   color: #ffffff;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 6px 14px;
   border-radius: var(--radius-full);
 }
@@ -2587,8 +2587,8 @@
 
 .detail-product-title {
   font-size: 2.2rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   color: var(--text-primary);
   margin-bottom: 14px;
@@ -2625,7 +2625,7 @@
 
 .detail-price-current {
   font-size: 2.2rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--accent-primary);
 }
 
@@ -2863,7 +2863,7 @@
 
 .tab-panel-title {
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 18px;
 }
@@ -2964,7 +2964,7 @@
 
 .related-title {
   font-size: 1.8rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -3022,7 +3022,7 @@
 }
 
 .related-price {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--accent-primary);
 }
 
@@ -3077,7 +3077,7 @@
 
 .wishlist-heading {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 4px;
 }
@@ -3109,7 +3109,7 @@
 
 .wishlist-empty-title {
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 8px;
 }
@@ -3177,7 +3177,7 @@
   background: #ef4444;
   color: #ffffff;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 600;
   padding: 4px 8px;
   border-radius: var(--radius-full);
 }
@@ -3263,7 +3263,7 @@
 
 .wishlist-price-curr {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--accent-primary);
 }
 
@@ -3326,7 +3326,7 @@
 
 .checkout-main-title {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-top: 8px;
 }
@@ -3434,7 +3434,7 @@
 
 .step-title {
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 4px;
 }
@@ -3548,7 +3548,7 @@
 }
 
 .option-price {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.95rem;
   color: var(--text-primary);
 }
@@ -3610,7 +3610,7 @@
 }
 
 .card-brand-logo {
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 1.5px;
   font-size: 0.9rem;
 }
@@ -3779,7 +3779,7 @@
 
 .summary-card-title {
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 20px;
 }
@@ -3858,7 +3858,7 @@
   padding-top: 12px;
   margin-top: 4px;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -3942,7 +3942,7 @@
 
 .success-heading {
   font-size: 2.4rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 12px;
 }
@@ -3993,7 +3993,7 @@
 
 .total-paid {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .order-details-grid {
@@ -4079,7 +4079,7 @@
   padding-top: 8px;
   margin-top: 4px;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -4204,4 +4204,21 @@
   .order-meta-box {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* Enhanced 4-column address grid and customer-centric placeholders */
+.form-row.four-cols {
+  grid-template-columns: 1fr 1.2fr 0.8fr 1fr;
+}
+@media (max-width: 768px) {
+  .form-row.four-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+  font-weight: 400;
 }
