@@ -1,31 +1,25 @@
 import React, { useState } from 'react';
 import type { CartItem, Order, PaymentMethod, ShippingAddress, ShippingMethod, User } from '../types';
-import {
-  LockIcon,
-  CheckIcon,
-  TruckIcon,
-  ShieldCheckIcon,
-  ArrowRightIcon
-} from '../components/common/Icons';
 
 interface CheckoutPageProps {
   items: CartItem[];
   currentUser: User | null;
   onOrderComplete: (order: Order) => void;
+  onRemoveItem?: (productId: string) => void;
   onBackToCart: () => void;
   onBackToShop: () => void;
+  onLogout?: () => void;
 }
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   items,
   currentUser,
   onOrderComplete,
+  onRemoveItem,
   onBackToShop,
+  onLogout,
 }) => {
-  // Stepper state: 1 = Shipping, 2 = Payment, 3 = Review
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
-
-  // Shipping Form State - starts empty so clean placeholder examples are displayed
+  // Shipping Address State - defaults to empty strings so placeholders display
   const [shippingAddress, setShippingAddress] = useState<ShippingAddress>({
     fullName: currentUser?.name || '',
     email: currentUser?.email || '',
@@ -40,20 +34,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   const [shippingMethod, setShippingMethod] = useState<ShippingMethod>('standard');
 
-  // Payment Form State - starts empty so clean placeholder examples are displayed
+  // Payment Form State - defaults to empty strings so placeholders display
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('credit_card');
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState(currentUser?.name || '');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
-  const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
+  const [agreeTerms, setAgreeTerms] = useState(true);
 
   // Promo Code State
   const [promoCode, setPromoCode] = useState('');
-  const [appliedDiscountRate, setAppliedDiscountRate] = useState(0); // 0.20 for 20%
+  const [appliedDiscountRate, setAppliedDiscountRate] = useState(0);
   const [promoMessage, setPromoMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // UI state
   const [isProcessing, setIsProcessing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -68,85 +61,72 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   const discount = subtotal * appliedDiscountRate;
   const taxableAmount = Math.max(0, subtotal - discount);
-  const estimatedTax = taxableAmount * 0.08; // 8% estimated tax
+  const estimatedTax = taxableAmount * 0.08;
   const total = taxableAmount + shippingCost + estimatedTax;
+  const totalItemsCount = items.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Quick fill sample data
-  const handleQuickFillAddress = () => {
+  const handleQuickFill = () => {
     setShippingAddress({
-      fullName: 'Elena Rostova',
-      email: 'elena.rostova@gmail.com',
-      phone: '+1 (415) 890-1234',
-      street: '100 Montgomery Street',
-      apartment: 'Floor 18',
-      city: 'San Francisco',
-      state: 'CA',
-      zipCode: '94104',
+      fullName: 'Robert Fox',
+      email: 'robert.fox@gmail.com',
+      phone: '+1 (555) 432-8921',
+      street: '450 Lexington Avenue',
+      apartment: 'Apt 12B',
+      city: 'New York',
+      state: 'NY',
+      zipCode: '10017',
       country: 'United States',
     });
+    setCardNumber('4532 8920 1204 8829');
+    setCardHolder('Robert Fox');
+    setCardExpiry('09/28');
+    setCardCvv('492');
     setErrors({});
-  };
-
-  const handleQuickFillCard = () => {
-    setCardNumber('4000 1234 5678 9010');
-    setCardHolder('Elena Rostova');
-    setCardExpiry('12/29');
-    setCardCvv('789');
   };
 
   const handleApplyPromo = (e: React.FormEvent) => {
     e.preventDefault();
     if (promoCode.trim().toUpperCase() === 'SPHERE20') {
       setAppliedDiscountRate(0.20);
-      setPromoMessage({ text: 'Coupon SPHERE20 applied! 20% savings.', type: 'success' });
+      setPromoMessage({ text: 'Coupon applied! 20% discount', type: 'success' });
     } else if (promoCode.trim().toUpperCase() === 'LAUNCH15') {
       setAppliedDiscountRate(0.15);
-      setPromoMessage({ text: 'Coupon LAUNCH15 applied! 15% savings.', type: 'success' });
+      setPromoMessage({ text: 'Coupon applied! 15% discount', type: 'success' });
     } else {
-      setPromoMessage({ text: 'Invalid promo code. Try SPHERE20', type: 'error' });
+      setPromoMessage({ text: 'Invalid coupon. Try SPHERE20', type: 'error' });
     }
   };
 
-  const validateShipping = () => {
-    const newErrors: Record<string, string> = {};
-    if (!shippingAddress.fullName.trim()) newErrors.fullName = 'Full name is required';
+  const validate = () => {
+    const errs: Record<string, string> = {};
+    if (!shippingAddress.fullName.trim()) errs.fullName = 'Full name is required';
     if (!shippingAddress.email.trim() || !shippingAddress.email.includes('@'))
-      newErrors.email = 'Valid email is required';
-    if (!shippingAddress.street.trim()) newErrors.street = 'Street address is required';
-    if (!shippingAddress.city.trim()) newErrors.city = 'City is required';
-    if (!shippingAddress.zipCode.trim()) newErrors.zipCode = 'ZIP code is required';
+      errs.email = 'Valid email is required';
+    if (!shippingAddress.street.trim()) errs.street = 'Street address is required';
+    if (!shippingAddress.city.trim()) errs.city = 'City is required';
+    if (!shippingAddress.zipCode.trim()) errs.zipCode = 'ZIP code is required';
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const validatePayment = () => {
     if (paymentMethod === 'credit_card') {
-      const newErrors: Record<string, string> = {};
+      if (!cardHolder.trim()) errs.cardHolder = 'Cardholder name is required';
       if (!cardNumber.trim() || cardNumber.replace(/\s+/g, '').length < 12)
-        newErrors.cardNumber = 'Valid card number is required';
-      if (!cardHolder.trim()) newErrors.cardHolder = 'Cardholder name is required';
-      if (!cardExpiry.trim()) newErrors.cardExpiry = 'Expiry is required';
-      if (!cardCvv.trim()) newErrors.cardCvv = 'CVV is required';
-
-      setErrors(newErrors);
-      return Object.keys(newErrors).length === 0;
+        errs.cardNumber = 'Valid card number required';
+      if (!cardExpiry.trim()) errs.cardExpiry = 'MM/YY required';
+      if (!cardCvv.trim()) errs.cardCvv = 'CVC required';
     }
-    return true;
+
+    if (!agreeTerms) {
+      errs.terms = 'Please accept terms of service to proceed';
+    }
+
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
   };
 
-  const handleNextStep = () => {
-    if (currentStep === 1) {
-      if (validateShipping()) setCurrentStep(2);
-    } else if (currentStep === 2) {
-      if (validatePayment()) setCurrentStep(3);
-    }
-  };
+  const handleConfirmPayment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
 
-  const handlePlaceOrder = () => {
     setIsProcessing(true);
-
-    // Calculate delivery date based on speed
     const deliveryDays = shippingMethod === 'overnight' ? 1 : shippingMethod === 'express' ? 2 : 4;
     const deliveryDate = new Date();
     deliveryDate.setDate(deliveryDate.getDate() + deliveryDays);
@@ -164,7 +144,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         shippingAddress,
         shippingMethod,
         paymentMethod,
-        cardLast4: paymentMethod === 'credit_card' ? cardNumber.slice(-4) : undefined,
+        cardLast4: paymentMethod === 'credit_card' ? (cardNumber.replace(/\s/g, '').slice(-4) || '8829') : undefined,
         subtotal,
         shippingCost,
         discount,
@@ -181,7 +161,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       <div className="checkout-empty-state container">
         <div className="empty-icon-wrap">🛒</div>
         <h2>Your cart is empty</h2>
-        <p>You need items in your cart to proceed with checkout.</p>
+        <p>Add products to your cart before proceeding to checkout.</p>
         <button type="button" className="btn-primary" onClick={onBackToShop}>
           Return to Shop
         </button>
@@ -190,580 +170,344 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   }
 
   return (
-    <div className="checkout-page container">
-      {/* Top Breadcrumb & Title */}
-      <div className="checkout-header-bar">
-        <div>
+    <div className="checkout-page loqo-checkout container">
+      {/* Top Header Row with Title & Quick Autofill */}
+      <div className="loqo-checkout-header">
+        <div className="loqo-title-group">
           <button type="button" className="auth-back-btn" onClick={onBackToShop}>
             &larr; Back to Shop
           </button>
-          <h1 className="checkout-main-title">Secure Express Checkout</h1>
+          <h1 className="loqo-main-title">Checkout</h1>
         </div>
-        <div className="checkout-security-pill">
-          <LockIcon size={16} />
-          <span>256-Bit SSL Encrypted Payment</span>
-        </div>
+
+        <button
+          type="button"
+          className="demo-autofill-btn"
+          onClick={handleQuickFill}
+          title="Autofill sample customer & card details"
+        >
+          ⚡ Autofill Sample Details
+        </button>
       </div>
 
-      {/* 3-Step Progress Indicator */}
-      <div className="checkout-stepper-container">
-        <div className={`stepper-step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}>
-          <div className="step-circle">{currentStep > 1 ? <CheckIcon size={16} /> : '1'}</div>
-          <span className="step-label">Shipping & Delivery</span>
-        </div>
-        <div className="stepper-connector"></div>
-        <div className={`stepper-step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}>
-          <div className="step-circle">{currentStep > 2 ? <CheckIcon size={16} /> : '2'}</div>
-          <span className="step-label">Payment Method</span>
-        </div>
-        <div className="stepper-connector"></div>
-        <div className={`stepper-step ${currentStep === 3 ? 'active' : ''}`}>
-          <div className="step-circle">3</div>
-          <span className="step-label">Review & Confirm</span>
-        </div>
-      </div>
+      {/* Main Two-Column Container (Image 3) */}
+      <div className="loqo-checkout-grid">
+        {/* Left Column: Form Details & Payment */}
+        <div className="loqo-form-column">
+          {/* Payment Provider Toggle Badges (Image 3) */}
+          <div className="loqo-payment-toggles">
+            <button
+              type="button"
+              className={`loqo-toggle-btn ${paymentMethod === 'credit_card' ? 'active' : ''}`}
+              onClick={() => setPaymentMethod('credit_card')}
+            >
+              <span>stripe</span>
+            </button>
+            <button
+              type="button"
+              className={`loqo-toggle-btn ${paymentMethod === 'paypal' ? 'active' : ''}`}
+              onClick={() => setPaymentMethod('paypal')}
+            >
+              <span>PayPal</span>
+            </button>
+            <button
+              type="button"
+              className={`loqo-toggle-btn ${paymentMethod === 'apple_pay' ? 'active' : ''}`}
+              onClick={() => setPaymentMethod('apple_pay')}
+            >
+              <span>Apple Pay</span>
+            </button>
+          </div>
 
-      {/* Main Two-Column Layout */}
-      <div className="checkout-grid-layout">
-        {/* Left Column: Multi-Step Forms */}
-        <div className="checkout-forms-column">
-          {/* STEP 1: Shipping Address & Delivery */}
-          {currentStep === 1 && (
-            <div className="checkout-step-card fade-in">
-              <div className="step-card-header">
-                <div className="step-header-text">
-                  <h2 className="step-title">1. Shipping & Delivery Address</h2>
-                  <p className="step-sub">Where should we deliver your order?</p>
-                </div>
-                <button
-                  type="button"
-                  className="demo-autofill-btn"
-                  onClick={handleQuickFillAddress}
-                  title="Fill sample shipping data"
-                >
-                  ⚡ Quick Sample
-                </button>
-              </div>
-
-              <form className="checkout-form" onSubmit={(e) => { e.preventDefault(); handleNextStep(); }}>
-                <div className="form-row two-cols">
-                  <div className="form-group">
-                    <label htmlFor="fullName">Full Name *</label>
-                    <input
-                      id="fullName"
-                      type="text"
-                      value={shippingAddress.fullName}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, fullName: e.target.value })}
-                      placeholder="e.g. Jane Doe"
-                    />
-                    {errors.fullName && <span className="field-error">{errors.fullName}</span>}
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="email">Email for Order Updates *</label>
-                    <input
-                      id="email"
-                      type="email"
-                      value={shippingAddress.email}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, email: e.target.value })}
-                      placeholder="jane@example.com"
-                    />
-                    {errors.email && <span className="field-error">{errors.email}</span>}
-                  </div>
-                </div>
-
-                <div className="form-row two-cols">
-                  <div className="form-group">
-                    <label htmlFor="phone">Phone Number (For Courier Updates)</label>
-                    <input
-                      id="phone"
-                      type="tel"
-                      value={shippingAddress.phone}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, phone: e.target.value })}
-                      placeholder="+1 (555) 000-0000"
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="country">Country / Region *</label>
-                    <select
-                      id="country"
-                      value={shippingAddress.country}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, country: e.target.value })}
-                      className="checkout-select"
-                    >
-                      <option value="United States">United States</option>
-                      <option value="Canada">Canada</option>
-                      <option value="United Kingdom">United Kingdom</option>
-                      <option value="Australia">Australia</option>
-                      <option value="Germany">Germany</option>
-                      <option value="India">India</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="street">Street Address *</label>
-                  <input
-                    id="street"
-                    type="text"
-                    value={shippingAddress.street}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, street: e.target.value })}
-                    placeholder="House number and street name"
-                  />
-                  {errors.street && <span className="field-error">{errors.street}</span>}
-                </div>
-
-                <div className="form-row four-cols">
-                  <div className="form-group">
-                    <label htmlFor="apartment">Apt, Suite, Unit</label>
-                    <input
-                      id="apartment"
-                      type="text"
-                      value={shippingAddress.apartment}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, apartment: e.target.value })}
-                      placeholder="e.g. Apt 4B (opt)"
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="city">City *</label>
-                    <input
-                      id="city"
-                      type="text"
-                      value={shippingAddress.city}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })}
-                      placeholder="e.g. San Francisco"
-                    />
-                    {errors.city && <span className="field-error">{errors.city}</span>}
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="state">State / Province</label>
-                    <input
-                      id="state"
-                      type="text"
-                      value={shippingAddress.state}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, state: e.target.value })}
-                      placeholder="e.g. CA"
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="zipCode">ZIP / Postal *</label>
-                    <input
-                      id="zipCode"
-                      type="text"
-                      value={shippingAddress.zipCode}
-                      onChange={(e) => setShippingAddress({ ...shippingAddress, zipCode: e.target.value })}
-                      placeholder="e.g. 94107"
-                    />
-                    {errors.zipCode && <span className="field-error">{errors.zipCode}</span>}
-                  </div>
-                </div>
-
-                {/* Delivery Speed Choices */}
-                <div className="delivery-speed-section">
-                  <h3 className="sub-section-title">Delivery Speed</h3>
-                  <div className="shipping-options-list">
-                    <label className={`shipping-option-card ${shippingMethod === 'standard' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="shippingMethod"
-                        checked={shippingMethod === 'standard'}
-                        onChange={() => setShippingMethod('standard')}
-                      />
-                      <div className="option-info">
-                        <strong>Standard Shipping (3-5 business days)</strong>
-                        <span>Tracked postal delivery</span>
-                      </div>
-                      <span className="option-price free">FREE</span>
-                    </label>
-
-                    <label className={`shipping-option-card ${shippingMethod === 'express' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="shippingMethod"
-                        checked={shippingMethod === 'express'}
-                        onChange={() => setShippingMethod('express')}
-                      />
-                      <div className="option-info">
-                        <strong>Express Air Courier (1-2 business days)</strong>
-                        <span>Priority handling & live courier GPS</span>
-                      </div>
-                      <span className="option-price">$9.99</span>
-                    </label>
-
-                    <label className={`shipping-option-card ${shippingMethod === 'overnight' ? 'selected' : ''}`}>
-                      <input
-                        type="radio"
-                        name="shippingMethod"
-                        checked={shippingMethod === 'overnight'}
-                        onChange={() => setShippingMethod('overnight')}
-                      />
-                      <div className="option-info">
-                        <strong>VIP Overnight Delivery (Next morning)</strong>
-                        <span>Delivered by 10:30 AM tomorrow</span>
-                      </div>
-                      <span className="option-price">$19.99</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="checkout-nav-actions">
-                  <button type="submit" className="btn-primary checkout-continue-btn">
-                    <span>Continue to Payment</span>
-                    <ArrowRightIcon size={18} />
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* STEP 2: Payment Method */}
-          {currentStep === 2 && (
-            <div className="checkout-step-card fade-in">
-              <div className="step-card-header">
-                <div className="step-header-text">
-                  <h2 className="step-title">2. Choose Payment Method</h2>
-                  <p className="step-sub">All transactions are encrypted and fraud-protected.</p>
-                </div>
-                {paymentMethod === 'credit_card' && (
+          <form onSubmit={handleConfirmPayment} className="loqo-payment-form">
+            {/* Email Field with Inline Sign-Out Action (Image 3) */}
+            <div className="loqo-form-section">
+              <div className="loqo-field-header">
+                <label htmlFor="loqo-email">Email</label>
+                {currentUser && onLogout && (
                   <button
                     type="button"
-                    className="demo-autofill-btn"
-                    onClick={handleQuickFillCard}
-                    title="Fill test card numbers"
+                    className="loqo-inline-signout"
+                    onClick={onLogout}
                   >
-                    ⚡ Test Card
+                    Sign out
                   </button>
                 )}
               </div>
-
-              {/* Payment Method Selector Pills */}
-              <div className="payment-method-tabs">
-                <button
-                  type="button"
-                  className={`payment-tab-btn ${paymentMethod === 'credit_card' ? 'active' : ''}`}
-                  onClick={() => setPaymentMethod('credit_card')}
-                >
-                  <span>💳 Credit / Debit Card</span>
-                </button>
-                <button
-                  type="button"
-                  className={`payment-tab-btn ${paymentMethod === 'paypal' ? 'active' : ''}`}
-                  onClick={() => setPaymentMethod('paypal')}
-                >
-                  <span>🅿️ PayPal</span>
-                </button>
-                <button
-                  type="button"
-                  className={`payment-tab-btn ${paymentMethod === 'apple_pay' ? 'active' : ''}`}
-                  onClick={() => setPaymentMethod('apple_pay')}
-                >
-                  <span>🍎 Apple Pay</span>
-                </button>
-                <button
-                  type="button"
-                  className={`payment-tab-btn ${paymentMethod === 'upi' ? 'active' : ''}`}
-                  onClick={() => setPaymentMethod('upi')}
-                >
-                  <span>📱 Instant UPI</span>
-                </button>
-              </div>
-
-              {/* Credit Card Input Form */}
-              {paymentMethod === 'credit_card' && (
-                <div className="card-payment-form">
-                  {/* Virtual Card Preview */}
-                  <div className="virtual-card-preview">
-                    <div className="card-top-row">
-                      <span className="card-chip"></span>
-                      <span className="card-brand-logo">VISA / MC</span>
-                    </div>
-                    <div className="card-number-display">{cardNumber || '•••• •••• •••• ••••'}</div>
-                    <div className="card-bottom-row">
-                      <div>
-                        <span className="card-label">CARDHOLDER</span>
-                        <span className="card-holder-name">{cardHolder || 'FULL NAME'}</span>
-                      </div>
-                      <div>
-                        <span className="card-label">EXPIRES</span>
-                        <span className="card-expiry-date">{cardExpiry || 'MM/YY'}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="cardHolder">Name on Card *</label>
-                    <input
-                      id="cardHolder"
-                      type="text"
-                      value={cardHolder}
-                      onChange={(e) => setCardHolder(e.target.value)}
-                      placeholder="e.g. Alex Morgan"
-                    />
-                    {errors.cardHolder && <span className="field-error">{errors.cardHolder}</span>}
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="cardNumber">Card Number *</label>
-                    <div className="input-with-icon">
-                      <LockIcon size={16} className="input-icon" />
-                      <input
-                        id="cardNumber"
-                        type="text"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        placeholder="e.g. 4532 8920 1204 8829"
-                        maxLength={19}
-                      />
-                    </div>
-                    {errors.cardNumber && <span className="field-error">{errors.cardNumber}</span>}
-                  </div>
-
-                  <div className="form-row two-cols">
-                    <div className="form-group">
-                      <label htmlFor="cardExpiry">Expiration (MM/YY) *</label>
-                      <input
-                        id="cardExpiry"
-                        type="text"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value)}
-                        placeholder="MM/YY (e.g. 08/28)"
-                        maxLength={5}
-                      />
-                      {errors.cardExpiry && <span className="field-error">{errors.cardExpiry}</span>}
-                    </div>
-
-                    <div className="form-group">
-                      <label htmlFor="cardCvv">Security CVV (3 digits) *</label>
-                      <input
-                        id="cardCvv"
-                        type="password"
-                        value={cardCvv}
-                        onChange={(e) => setCardCvv(e.target.value)}
-                        placeholder="e.g. 492"
-                        maxLength={4}
-                      />
-                      {errors.cardCvv && <span className="field-error">{errors.cardCvv}</span>}
-                    </div>
-                  </div>
-
-                  <label className="checkbox-label" style={{ marginTop: '10px' }}>
-                    <input
-                      type="checkbox"
-                      checked={billingSameAsShipping}
-                      onChange={(e) => setBillingSameAsShipping(e.target.checked)}
-                    />
-                    <span>Billing address is same as shipping address</span>
-                  </label>
-                </div>
-              )}
-
-              {paymentMethod === 'paypal' && (
-                <div className="alt-payment-box">
-                  <p>You will be securely redirected to PayPal to complete your checkout authorized via your PayPal account.</p>
-                </div>
-              )}
-
-              {paymentMethod === 'apple_pay' && (
-                <div className="alt-payment-box">
-                  <p>Authorize payment instantaneously using Face ID / Touch ID with Apple Pay.</p>
-                </div>
-              )}
-
-              {paymentMethod === 'upi' && (
-                <div className="alt-payment-box">
-                  <div className="form-group" style={{ maxWidth: '360px', margin: '0 auto' }}>
-                    <label>Enter Virtual Payment Address (UPI ID)</label>
-                    <input type="text" placeholder="username@okhdfcbank" defaultValue="alex@oksbi" />
-                  </div>
-                </div>
-              )}
-
-              <div className="checkout-nav-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setCurrentStep(1)}
-                >
-                  &larr; Back to Shipping
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-primary checkout-continue-btn"
-                  onClick={handleNextStep}
-                >
-                  <span>Review Order</span>
-                  <ArrowRightIcon size={18} />
-                </button>
-              </div>
+              <input
+                id="loqo-email"
+                type="email"
+                value={shippingAddress.email}
+                onChange={(e) => setShippingAddress({ ...shippingAddress, email: e.target.value })}
+                placeholder="usercheckout@gmail.com"
+                className="loqo-input"
+              />
+              {errors.email && <span className="field-error">{errors.email}</span>}
             </div>
-          )}
 
-          {/* STEP 3: Review & Confirmation */}
-          {currentStep === 3 && (
-            <div className="checkout-step-card fade-in">
-              <div className="step-card-header">
-                <div className="step-header-text">
-                  <h2 className="step-title">3. Final Order Review</h2>
-                  <p className="step-sub">Please verify your delivery details and items before placing order.</p>
-                </div>
-              </div>
+            {/* Shipping Destination */}
+            <div className="loqo-form-section">
+              <label className="loqo-section-label">Shipping Details</label>
 
-              {/* Destination Summary Box */}
-              <div className="review-summary-blocks">
-                <div className="review-block">
-                  <div className="review-block-header">
-                    <h4>Shipping Destination</h4>
-                    <button type="button" className="review-edit-link" onClick={() => setCurrentStep(1)}>
-                      Edit
-                    </button>
-                  </div>
-                  <p className="review-text-bold">{shippingAddress.fullName}</p>
-                  <p className="review-text">{shippingAddress.street} {shippingAddress.apartment}</p>
-                  <p className="review-text">{shippingAddress.city}, {shippingAddress.state} {shippingAddress.zipCode}</p>
-                  <p className="review-text">{shippingAddress.country} • {shippingAddress.phone}</p>
-                </div>
-
-                <div className="review-block">
-                  <div className="review-block-header">
-                    <h4>Payment & Delivery Speed</h4>
-                    <button type="button" className="review-edit-link" onClick={() => setCurrentStep(2)}>
-                      Edit
-                    </button>
-                  </div>
-                  <p className="review-text-bold">
-                    {paymentMethod === 'credit_card'
-                      ? `Credit Card (ending in ${cardNumber.slice(-4)})`
-                      : paymentMethod.toUpperCase()}
-                  </p>
-                  <p className="review-text">
-                    {shippingMethod === 'standard' && 'Standard Shipping (3-5 business days - FREE)'}
-                    {shippingMethod === 'express' && 'Express Air Courier (1-2 business days - $9.99)'}
-                    {shippingMethod === 'overnight' && 'VIP Overnight Delivery (Tomorrow morning - $19.99)'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Items List Snapshot */}
-              <div className="review-items-list">
-                <h4 className="review-items-title">Items in Order ({items.reduce((a, b) => a + b.quantity, 0)})</h4>
-                {items.map(({ product, quantity, selectedColor }) => (
-                  <div key={product.id} className="review-item-row">
-                    <img src={product.image} alt={product.name} className="review-item-thumb" />
-                    <div className="review-item-details">
-                      <h5>{product.name}</h5>
-                      <span className="review-item-meta">
-                        Qty: {quantity} {selectedColor && `• Color: ${selectedColor}`}
-                      </span>
-                    </div>
-                    <span className="review-item-price">${(product.price * quantity).toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="checkout-nav-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setCurrentStep(2)}
-                  disabled={isProcessing}
-                >
-                  &larr; Back to Payment
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-primary checkout-pay-btn"
-                  onClick={handlePlaceOrder}
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? (
-                    <span className="spinner-wrap">
-                      <span className="spinner"></span>
-                      <span>Authorizing Payment...</span>
-                    </span>
-                  ) : (
-                    <>
-                      <LockIcon size={18} />
-                      <span>Pay ${total.toFixed(2)} & Place Order</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right Column: Sticky Order Summary & Promo Code */}
-        <aside className="checkout-summary-column">
-          <div className="summary-sticky-card">
-            <h3 className="summary-card-title">Order Summary</h3>
-
-            {/* Promo Code Input */}
-            <form onSubmit={handleApplyPromo} className="promo-form">
-              <div className="promo-input-group">
+              <div className="form-group" style={{ marginBottom: '12px' }}>
                 <input
                   type="text"
-                  placeholder="Promo Code (SPHERE20)"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value)}
-                  className="promo-input"
+                  value={shippingAddress.fullName}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, fullName: e.target.value })}
+                  placeholder="Full name (e.g. Robert Fox)"
+                  className="loqo-input"
                 />
-                <button type="submit" className="promo-btn">
-                  Apply
-                </button>
+                {errors.fullName && <span className="field-error">{errors.fullName}</span>}
               </div>
-              {promoMessage && (
-                <p className={`promo-feedback ${promoMessage.type}`}>
-                  {promoMessage.text}
-                </p>
-              )}
-            </form>
 
-            {/* Price Calculations Breakdown */}
-            <div className="summary-calculations">
-              <div className="calc-row">
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <input
+                  type="text"
+                  value={shippingAddress.street}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, street: e.target.value })}
+                  placeholder="Street address (e.g. 450 Lexington Ave)"
+                  className="loqo-input"
+                />
+                {errors.street && <span className="field-error">{errors.street}</span>}
+              </div>
+
+              <div className="form-row three-cols" style={{ marginBottom: '12px' }}>
+                <input
+                  type="text"
+                  value={shippingAddress.apartment}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, apartment: e.target.value })}
+                  placeholder="Apt 12B"
+                  className="loqo-input"
+                />
+                <input
+                  type="text"
+                  value={shippingAddress.city}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })}
+                  placeholder="City (e.g. New York)"
+                  className="loqo-input"
+                />
+                <input
+                  type="text"
+                  value={shippingAddress.zipCode}
+                  onChange={(e) => setShippingAddress({ ...shippingAddress, zipCode: e.target.value })}
+                  placeholder="ZIP (e.g. 10017)"
+                  className="loqo-input"
+                />
+              </div>
+
+              {/* Delivery Speed Options */}
+              <div className="loqo-delivery-speeds">
+                <label className={`loqo-speed-radio ${shippingMethod === 'standard' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="speed"
+                    checked={shippingMethod === 'standard'}
+                    onChange={() => setShippingMethod('standard')}
+                  />
+                  <span>Standard Delivery (3-5 days) — <strong>FREE</strong></span>
+                </label>
+                <label className={`loqo-speed-radio ${shippingMethod === 'express' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="speed"
+                    checked={shippingMethod === 'express'}
+                    onChange={() => setShippingMethod('express')}
+                  />
+                  <span>Express Courier (1-2 days) — <strong>$9.99</strong></span>
+                </label>
+              </div>
+            </div>
+
+            {/* Card Information Block (Image 3) */}
+            {paymentMethod === 'credit_card' && (
+              <div className="loqo-form-section">
+                <label className="loqo-section-label">Card information</label>
+
+                <div className="form-group" style={{ marginBottom: '12px' }}>
+                  <input
+                    type="text"
+                    value={cardHolder}
+                    onChange={(e) => setCardHolder(e.target.value)}
+                    placeholder="Name on card (e.g. Robert Fox)"
+                    className="loqo-input"
+                  />
+                  {errors.cardHolder && <span className="field-error">{errors.cardHolder}</span>}
+                </div>
+
+                <div className="loqo-card-row" style={{ marginBottom: '12px' }}>
+                  <div className="input-with-icon">
+                    <input
+                      type="text"
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(e.target.value)}
+                      placeholder="1234 1234 1234 1234"
+                      className="loqo-input"
+                      maxLength={19}
+                    />
+                    <span className="loqo-card-badge">VISA / MC</span>
+                  </div>
+                  {errors.cardNumber && <span className="field-error">{errors.cardNumber}</span>}
+                </div>
+
+                <div className="form-row two-cols">
+                  <div>
+                    <input
+                      type="text"
+                      value={cardExpiry}
+                      onChange={(e) => setCardExpiry(e.target.value)}
+                      placeholder="MM / YY"
+                      className="loqo-input"
+                      maxLength={5}
+                    />
+                    {errors.cardExpiry && <span className="field-error">{errors.cardExpiry}</span>}
+                  </div>
+                  <div>
+                    <input
+                      type="password"
+                      value={cardCvv}
+                      onChange={(e) => setCardCvv(e.target.value)}
+                      placeholder="CVC"
+                      className="loqo-input"
+                      maxLength={4}
+                    />
+                    {errors.cardCvv && <span className="field-error">{errors.cardCvv}</span>}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Terms Checkbox (Image 3) */}
+            <div className="loqo-terms-row">
+              <label className="loqo-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                />
+                <span>By Clicking "Confirm Payment" I agree to the company's Terms of Service and Policies.</span>
+              </label>
+              {errors.terms && <span className="field-error">{errors.terms}</span>}
+            </div>
+
+            {/* Bottom Actions: Back + Confirm Payment */}
+            <div className="loqo-actions-row">
+              <button
+                type="button"
+                className="loqo-btn-back"
+                onClick={onBackToShop}
+              >
+                Back
+              </button>
+
+              <button
+                type="submit"
+                className="loqo-btn-confirm"
+                disabled={isProcessing}
+              >
+                {isProcessing ? (
+                  <span className="spinner-wrap">
+                    <span className="spinner"></span>
+                    <span>Processing...</span>
+                  </span>
+                ) : (
+                  'Confirm payment'
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Right Column: Order Summary Elevated Card (Image 3) */}
+        <aside className="loqo-summary-column">
+          <div className="loqo-summary-card">
+            <div className="loqo-summary-header">
+              <h2 className="loqo-summary-title">Order Summary</h2>
+              <div className="loqo-currency-selector">
+                <span>🇺🇸 USD ⌄</span>
+              </div>
+            </div>
+
+            {/* Items List with image, title, variant and RED REMOVE button */}
+            <div className="loqo-summary-items">
+              {items.map(({ product, quantity, selectedColor }) => (
+                <div key={product.id} className="loqo-item-row">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="loqo-item-thumb"
+                  />
+                  <div className="loqo-item-meta">
+                    <h4 className="loqo-item-name">{product.name}</h4>
+                    <span className="loqo-item-variant">
+                      Qty: {quantity} {selectedColor && `• Color: ${selectedColor}`}
+                    </span>
+                    {onRemoveItem && (
+                      <button
+                        type="button"
+                        className="loqo-item-remove-link"
+                        onClick={() => onRemoveItem(product.id)}
+                      >
+                        REMOVE
+                      </button>
+                    )}
+                  </div>
+                  <span className="loqo-item-price">
+                    ${(product.price * quantity).toFixed(2)}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Promo Code Group */}
+            <form onSubmit={handleApplyPromo} className="loqo-coupon-group">
+              <input
+                type="text"
+                placeholder="Add Coupon Code (SPHERE20)"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+                className="loqo-coupon-input"
+              />
+              <button type="submit" className="loqo-coupon-btn">
+                Apply
+              </button>
+            </form>
+            {promoMessage && (
+              <p className={`promo-feedback ${promoMessage.type}`} style={{ marginBottom: '12px' }}>
+                {promoMessage.text}
+              </p>
+            )}
+
+            {/* Cost Breakdown */}
+            <div className="loqo-breakdown-list">
+              <div className="loqo-calc-line">
                 <span>Subtotal</span>
                 <span>${subtotal.toFixed(2)}</span>
               </div>
-
               {discount > 0 && (
-                <div className="calc-row discount-row">
-                  <span>Promo Discount ({(appliedDiscountRate * 100).toFixed(0)}%)</span>
+                <div className="loqo-calc-line discount">
+                  <span>Coupon Discount</span>
                   <span>-${discount.toFixed(2)}</span>
                 </div>
               )}
-
-              <div className="calc-row">
-                <span>Shipping Method</span>
-                <span>{shippingCost === 0 ? <strong className="free-shipping">FREE</strong> : `$${shippingCost.toFixed(2)}`}</span>
-              </div>
-
-              <div className="calc-row">
-                <span>Estimated Sales Tax (8%)</span>
+              <div className="loqo-calc-line">
+                <span>Estimated tax</span>
                 <span>${estimatedTax.toFixed(2)}</span>
               </div>
-
-              <div className="calc-row total-row">
-                <span>Final Total</span>
-                <span className="total-amount">${total.toFixed(2)}</span>
+              <div className="loqo-calc-line">
+                <span>Shipping</span>
+                <span>{shippingCost === 0 ? 'FREE' : `$${shippingCost.toFixed(2)}`}</span>
               </div>
             </div>
 
-            {/* Security Guarantee Badges */}
-            <div className="summary-guarantees">
-              <div className="guarantee-item">
-                <ShieldCheckIcon size={18} className="guarantee-icon" />
-                <span>30-Day Money-Back Guarantee</span>
+            {/* Total Footer (Image 3) */}
+            <div className="loqo-total-footer">
+              <div className="loqo-total-line">
+                <span className="loqo-total-label">Total</span>
+                <span className="loqo-total-val">${total.toFixed(2)}</span>
               </div>
-              <div className="guarantee-item">
-                <TruckIcon size={18} className="guarantee-icon" />
-                <span>Tracked Express Courier Delivery</span>
-              </div>
+              <p className="loqo-total-summary-statement">
+                Paying a total of ${total.toFixed(2)} for {totalItemsCount} {totalItemsCount === 1 ? 'product' : 'products'}.
+              </p>
             </div>
           </div>
         </aside>

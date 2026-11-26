@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import type { Product } from '../types';
 import { PRODUCTS } from '../data/products';
 import {
-  StarIcon,
   HeartIcon,
   ShoppingCartIcon,
   CheckIcon,
@@ -39,13 +38,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const [activeImage, setActiveImage] = useState<string>(galleryImages[0]);
   const [selectedColor, setSelectedColor] = useState<string>(
-    product.colors && product.colors.length > 0 ? product.colors[0].name : ''
+    product.colors && product.colors.length > 0 ? product.colors[0].name : 'Obsidian Black'
   );
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'features' | 'specs' | 'shipping'>('features');
   const [addedFeedback, setAddedFeedback] = useState(false);
 
-  // If productId changes, update active image & color
   React.useEffect(() => {
     setActiveImage(galleryImages[0]);
     if (product.colors && product.colors.length > 0) {
@@ -54,10 +52,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setQuantity(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [productId]);
-
-  const discountPercent = product.originalPrice
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0;
 
   const handleAdd = () => {
     onAddToCart(product, quantity, selectedColor);
@@ -74,203 +68,192 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   ).slice(0, 3);
 
   return (
-    <div className="product-detail-page container">
-      {/* Breadcrumb Navigation */}
+    <div className="product-detail-page bose-inspired-detail container">
+      {/* Breadcrumb Navigation (Image 2) */}
       <nav className="detail-breadcrumb" aria-label="Breadcrumb">
         <button type="button" className="breadcrumb-link" onClick={onBackToShop}>
-          Shop
+          Home
         </button>
-        <span className="breadcrumb-separator">/</span>
+        <span className="breadcrumb-separator">&gt;</span>
+        <button type="button" className="breadcrumb-link" onClick={onBackToShop}>
+          Catalog
+        </button>
+        <span className="breadcrumb-separator">&gt;</span>
         <span className="breadcrumb-category">{product.category}</span>
-        <span className="breadcrumb-separator">/</span>
+        <span className="breadcrumb-separator">&gt;</span>
         <span className="breadcrumb-current">{product.name}</span>
       </nav>
 
-      {/* Main Product Showcase Section */}
-      <div className="product-detail-grid">
-        {/* Left Column: Image Gallery */}
-        <div className="detail-gallery-column">
-          <div className="main-image-container">
-            <img
-              src={activeImage}
-              alt={product.name}
-              className="detail-main-img"
-            />
-            {product.tag && (
-              <span className="detail-tag-badge">{product.tag}</span>
-            )}
-            {discountPercent > 0 && (
-              <span className="detail-discount-badge">Save {discountPercent}%</span>
-            )}
+      {/* Main Showcase Layout: Left Canvas + Right Info (Image 2) */}
+      <div className="bose-detail-grid">
+        {/* Left Column: Product Canvas with Vertical Color Bar & Thumbnails */}
+        <div className="bose-canvas-column">
+          <div className="bose-main-canvas">
+            {/* Top-Left Bestseller Tag */}
+            <span className="bose-badge-bestseller">
+              {product.tag || 'Bestseller'}
+            </span>
+
+            {/* Top-Right Floating Heart Button */}
             <button
               type="button"
-              className={`detail-wishlist-float ${isWishlisted ? 'active' : ''}`}
+              className={`bose-wishlist-btn ${isWishlisted ? 'active' : ''}`}
               onClick={() => onToggleWishlist(product)}
               aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
             >
-              <HeartIcon size={22} filled={isWishlisted} />
+              <HeartIcon size={20} filled={isWishlisted} />
             </button>
-          </div>
 
-          {galleryImages.length > 1 && (
-            <div className="thumbnail-gallery-row">
-              {galleryImages.map((img, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className={`thumbnail-btn ${activeImage === img ? 'active' : ''}`}
-                  onClick={() => setActiveImage(img)}
-                >
-                  <img src={img} alt={`${product.name} preview ${idx + 1}`} />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right Column: Product Actions & Specs */}
-        <div className="detail-info-column">
-          <div className="detail-category-meta">
-            <span className="detail-category-pill">{product.category}</span>
-            {product.inStock ? (
-              <span className="detail-stock-status in-stock">
-                <span className="status-dot"></span> In Stock ({product.stockCount || 10} available)
-              </span>
-            ) : (
-              <span className="detail-stock-status out-of-stock">Backorder</span>
+            {/* Left Edge: Vertical Color Swatch Bar with Label */}
+            {product.colors && product.colors.length > 0 && (
+              <div className="bose-vertical-colors">
+                <div className="bose-swatches-vertical">
+                  {product.colors.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      className={`bose-swatch-circle ${selectedColor === c.name ? 'active' : ''}`}
+                      onClick={() => setSelectedColor(c.name)}
+                      title={c.name}
+                    >
+                      <span style={{ backgroundColor: c.hex }} />
+                    </button>
+                  ))}
+                </div>
+                <span className="bose-vertical-color-label">{selectedColor.toUpperCase()}</span>
+              </div>
             )}
-          </div>
 
-          <h1 className="detail-product-title">{product.name}</h1>
-
-          {/* Ratings & Social Proof */}
-          <div className="detail-rating-row">
-            <div className="rating-stars-cluster">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <StarIcon key={star} size={16} filled={star <= Math.round(product.rating)} />
-              ))}
+            {/* Main Center Image */}
+            <div className="bose-image-wrapper">
+              <img
+                src={activeImage}
+                alt={product.name}
+                className="bose-product-image"
+              />
             </div>
-            <span className="detail-rating-score">{product.rating}</span>
-            <span className="detail-rating-count">({product.reviewsCount} verified customer reviews)</span>
-          </div>
 
-          {/* Price Block */}
-          <div className="detail-price-block">
-            <span className="detail-price-current">${product.price.toFixed(2)}</span>
-            {product.originalPrice && (
-              <>
-                <span className="detail-price-original">${product.originalPrice.toFixed(2)}</span>
-                <span className="detail-savings-pill">
-                  Save ${(product.originalPrice - product.price).toFixed(2)}
-                </span>
-              </>
-            )}
-          </div>
-
-          <p className="detail-description">{product.description}</p>
-
-          {/* Color Selection */}
-          {product.colors && product.colors.length > 0 && (
-            <div className="detail-color-selection">
-              <label className="selection-label">
-                Color Option: <strong>{selectedColor}</strong>
-              </label>
-              <div className="color-swatches-row">
-                {product.colors.map((color) => (
+            {/* Bottom: Horizontal Thumbnails Bar */}
+            {galleryImages.length > 1 && (
+              <div className="bose-thumbnail-strip">
+                {galleryImages.map((img, idx) => (
                   <button
-                    key={color.name}
+                    key={idx}
                     type="button"
-                    className={`color-swatch-btn ${selectedColor === color.name ? 'active' : ''}`}
-                    onClick={() => setSelectedColor(color.name)}
-                    title={color.name}
+                    className={`bose-thumb-card ${activeImage === img ? 'active' : ''}`}
+                    onClick={() => setActiveImage(img)}
                   >
-                    <span
-                      className="color-swatch-circle"
-                      style={{ backgroundColor: color.hex }}
-                    />
+                    <img src={img} alt={`Angle ${idx + 1}`} />
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
 
-          {/* Quantity & CTA Actions */}
-          <div className="detail-purchase-row">
-            <div className="detail-quantity-box">
-              <button
-                type="button"
-                className="qty-counter-btn"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                aria-label="Decrease quantity"
-              >
-                -
-              </button>
-              <span className="qty-counter-value">{quantity}</span>
-              <button
-                type="button"
-                className="qty-counter-btn"
-                onClick={() => setQuantity((q) => Math.min(product.stockCount || 10, q + 1))}
-                disabled={quantity >= (product.stockCount || 10)}
-                aria-label="Increase quantity"
-              >
-                +
-              </button>
-            </div>
+        {/* Right Column: Info, Specs, Actions (Image 2) */}
+        <div className="bose-info-column">
+          {/* Sub-brand / Maker */}
+          <span className="bose-brand-maker">
+            {product.category === 'electronics' ? 'BOSE & AUDIO ESSENTIALS' : 'SHOPSPHERE CURATED'}
+          </span>
 
-            <button
-              type="button"
-              className={`detail-add-cart-btn ${addedFeedback ? 'added' : ''}`}
-              onClick={handleAdd}
-            >
-              {addedFeedback ? (
-                <>
-                  <CheckIcon size={18} /> Added to Cart!
-                </>
+          {/* Uppercase Product Title */}
+          <h1 className="bose-product-title">
+            {product.name.toUpperCase()}
+          </h1>
+
+          {/* Rating Line */}
+          <div className="bose-ratings-strip">
+            <span className="bose-star-score">★ {product.rating}</span>
+            <span className="bose-rating-divider">|</span>
+            <span className="bose-review-count">
+              {product.reviewsCount.toLocaleString()} reviews &gt;
+            </span>
+          </div>
+
+          {/* Product Description */}
+          <p className="bose-description-text">
+            {product.description}
+          </p>
+
+          {/* Price */}
+          <div className="bose-price-display">
+            <span className="bose-price-current">${product.price.toFixed(2)}</span>
+            {product.originalPrice && (
+              <span className="bose-price-old">${product.originalPrice.toFixed(2)}</span>
+            )}
+          </div>
+
+          {/* Key Features Bullet List (Image 2) */}
+          <div className="bose-key-features-block">
+            <h3 className="bose-features-heading">Key features</h3>
+            <ul className="bose-bullet-list">
+              {product.features && product.features.length > 0 ? (
+                product.features.map((feat, idx) => (
+                  <li key={idx} className="bose-bullet-item">
+                    <span className="bose-bullet-dot">•</span>
+                    <span>{feat}</span>
+                  </li>
+                ))
               ) : (
                 <>
-                  <ShoppingCartIcon size={18} /> Add to Cart
+                  <li className="bose-bullet-item"><span className="bose-bullet-dot">•</span><span>World-class active noise cancellation with breakthrough spatialised audio</span></li>
+                  <li className="bose-bullet-item"><span className="bose-bullet-dot">•</span><span>Up to 40 hours total battery life with fast charging case</span></li>
+                  <li className="bose-bullet-item"><span className="bose-bullet-dot">•</span><span>CustomTune technology for personalised sound architecture</span></li>
                 </>
               )}
-            </button>
+            </ul>
+          </div>
 
+          {/* Dual Pill CTA Buttons (Image 2) */}
+          <div className="bose-cta-actions">
             <button
               type="button"
-              className="detail-buy-now-btn"
+              className="bose-btn-buy"
               onClick={handleInstantBuy}
             >
               Buy Now
             </button>
+
+            <button
+              type="button"
+              className={`bose-btn-cart ${addedFeedback ? 'added' : ''}`}
+              onClick={handleAdd}
+            >
+              {addedFeedback ? (
+                <>
+                  <CheckIcon size={18} />
+                  <span>Added to Cart</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingCartIcon size={18} />
+                  <span>Add to Cart</span>
+                </>
+              )}
+            </button>
           </div>
 
-          {/* Trust Guarantee Chips */}
-          <div className="detail-perks-grid">
-            <div className="detail-perk-card">
-              <TruckIcon size={20} className="detail-perk-icon" />
-              <div>
-                <strong>Free Express Shipping</strong>
-                <p>Delivery in 2-3 business days</p>
-              </div>
+          {/* Guarantees Mini Strip */}
+          <div className="bose-guarantees-strip">
+            <div className="bose-guarantee-unit">
+              <TruckIcon size={16} />
+              <span>Free 2-day delivery</span>
             </div>
-            <div className="detail-perk-card">
-              <RefreshCwIcon size={20} className="detail-perk-icon" />
-              <div>
-                <strong>30-Day Risk-Free Returns</strong>
-                <p>Easy contactless courier pickup</p>
-              </div>
+            <div className="bose-guarantee-unit">
+              <RefreshCwIcon size={16} />
+              <span>30-day risk-free trial</span>
             </div>
-            <div className="detail-perk-card">
-              <ShieldCheckIcon size={20} className="detail-perk-icon" />
-              <div>
-                <strong>2-Year Authentic Warranty</strong>
-                <p>Full manufacturer parts protection</p>
-              </div>
+            <div className="bose-guarantee-unit">
+              <ShieldCheckIcon size={16} />
+              <span>2-year warranty</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Deep Dive Tabs: Features, Specifications, Shipping */}
+      {/* Tabs: Specifications & Shipping */}
       <div className="detail-tabs-section">
         <div className="detail-tabs-header">
           <button
@@ -278,7 +261,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             className={`detail-tab-btn ${activeTab === 'features' ? 'active' : ''}`}
             onClick={() => setActiveTab('features')}
           >
-            Key Highlights
+            Detailed Highlights
           </button>
           <button
             type="button"
@@ -292,7 +275,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             className={`detail-tab-btn ${activeTab === 'shipping' ? 'active' : ''}`}
             onClick={() => setActiveTab('shipping')}
           >
-            Delivery & Guarantees
+            Shipping & Return Policies
           </button>
         </div>
 
@@ -359,12 +342,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       </div>
 
-      {/* Related Products Recommendation */}
+      {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section className="related-products-section">
           <div className="related-header">
             <span className="section-pill">
-              <SparklesIcon size={14} /> Similar Aesthetics
+              <SparklesIcon size={14} /> Curated Matches
             </span>
             <h2 className="related-title">You Might Also Love</h2>
           </div>

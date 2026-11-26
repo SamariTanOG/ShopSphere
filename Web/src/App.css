@@ -5467,3 +5467,1053 @@ input::placeholder, textarea::placeholder {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   IMAGE 1: BEATS STUDIO PRO INSPIRATION STYLES
+   ========================================================================== */
+.beats-inspired-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 60px 0 70px;
+  background: radial-gradient(circle at 80% 45%, rgba(168, 85, 247, 0.22) 0%, rgba(236, 72, 153, 0.12) 35%, transparent 70%), var(--bg-primary);
+}
+
+.hero-ambient-glow {
+  position: absolute;
+  top: 10%;
+  right: -5%;
+  width: 550px;
+  height: 550px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, rgba(99, 102, 241, 0.1) 50%, transparent 70%);
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-layout-container {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 40px;
+  position: relative;
+  z-index: 1;
+}
+
+.beats-hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.beats-intro-pill {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  text-transform: capitalize;
+}
+
+.beats-hero-title {
+  font-size: 3.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.beats-hero-subtitle {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 24px;
+  max-width: 520px;
+}
+
+.beats-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.beats-btn-buy {
+  padding: 14px 38px;
+  border-radius: var(--radius-full);
+  background: #881337; /* Warm Beats crimson / deep wine */
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(136, 19, 55, 0.4);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.beats-btn-buy:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 22px rgba(136, 19, 55, 0.55);
+}
+
+.beats-btn-cart {
+  padding: 14px 34px;
+  border-radius: var(--radius-full);
+  background: rgba(120, 80, 50, 0.35); /* Warm ambient glass pill */
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.beats-btn-cart:hover {
+  background: rgba(120, 80, 50, 0.55);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.beats-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.beats-price-tag {
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.beats-price-mrp {
+  font-size: 1.25rem;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.beats-color-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.beats-color-dots {
+  display: flex;
+  gap: 10px;
+}
+
+.beats-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.beats-dot span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.beats-dot.active {
+  border-color: var(--accent-primary);
+  transform: scale(1.15);
+}
+
+.beats-color-name {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.beats-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  margin-bottom: 22px;
+}
+
+.beats-feature-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.beats-pill-icon {
+  font-size: 1rem;
+}
+
+.beats-ratings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.beats-stars-group {
+  display: flex;
+  gap: 3px;
+}
+
+.beats-rating-count {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.beats-hero-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.beats-image-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+}
+
+.beats-hero-img {
+  width: 100%;
+  height: 480px;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--elevated-shadow);
+  transition: transform 0.5s ease;
+}
+
+.beats-hero-img:hover {
+  transform: scale(1.02);
+}
+
+.beats-floating-chip {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--elevated-shadow);
+}
+
+.chip-fire {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ef4444;
+}
+
+.chip-discount {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   IMAGE 2: BOSE EARBUDS DETAIL PAGE INSPIRATION STYLES
+   ========================================================================== */
+.bose-inspired-detail {
+  padding: 32px 20px 80px;
+}
+
+.bose-detail-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  margin-bottom: 56px;
+}
+
+/* Left Canvas Column */
+.bose-main-canvas {
+  position: relative;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 520px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.bose-badge-bestseller {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  background-color: #fbbf24; /* Vibrant yellow pill */
+  color: #000000;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  z-index: 2;
+}
+
+.bose-wishlist-btn {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: all var(--transition-fast);
+}
+
+.bose-wishlist-btn:hover,
+.bose-wishlist-btn.active {
+  color: #ef4444;
+  background-color: #ffffff;
+  transform: scale(1.1);
+}
+
+.bose-vertical-colors {
+  position: absolute;
+  left: 24px;
+  top: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  z-index: 2;
+}
+
+.bose-swatches-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bose-swatch-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.bose-swatch-circle span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.bose-swatch-circle.active {
+  border-color: #fbbf24;
+  transform: scale(1.2);
+}
+
+.bose-vertical-color-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.bose-image-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 440px;
+  padding: 24px 0;
+}
+
+.bose-product-image {
+  max-width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  transition: transform 0.4s ease;
+}
+
+.bose-product-image:hover {
+  transform: scale(1.04);
+}
+
+.bose-thumbnail-strip {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+  z-index: 2;
+  margin-top: 10px;
+}
+
+.bose-thumb-card {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  transition: all var(--transition-fast);
+}
+
+.bose-thumb-card.active {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px #fbbf24;
+}
+
+.bose-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Right Column (Image 2) */
+.bose-info-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.bose-brand-maker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.bose-product-title {
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+.bose-ratings-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bose-star-score {
+  font-weight: 700;
+  color: #fbbf24;
+  font-size: 0.95rem;
+}
+
+.bose-rating-divider {
+  color: var(--border-subtle);
+}
+
+.bose-review-count {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.bose-review-count:hover {
+  color: var(--text-primary);
+}
+
+.bose-description-text {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.bose-price-display {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.bose-price-current {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.bose-price-old {
+  font-size: 1.35rem;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.bose-key-features-block {
+  margin-bottom: 32px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 20px;
+}
+
+.bose-features-heading {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.bose-bullet-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bose-bullet-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.bose-bullet-dot {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.bose-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.bose-btn-buy {
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--radius-full);
+  background-color: #fbbf24; /* Vibrant yellow pill from Image 2 */
+  color: #000000;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.bose-btn-buy:hover {
+  transform: translateY(-2px);
+  opacity: 0.95;
+}
+
+.bose-btn-cart {
+  width: 100%;
+  padding: 15px;
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.bose-btn-cart:hover {
+  background-color: var(--bg-tertiary);
+  border-color: var(--text-primary);
+}
+
+.bose-guarantees-strip {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.bose-guarantee-unit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   IMAGE 3: LOQO CHECKOUT INSPIRATION STYLES
+   ========================================================================== */
+.loqo-checkout {
+  padding: 40px 20px 80px;
+}
+
+.loqo-checkout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.loqo-main-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-top: 8px;
+}
+
+.loqo-checkout-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+.loqo-form-column {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 24px;
+  padding: 36px;
+  box-shadow: var(--card-shadow);
+}
+
+.loqo-payment-toggles {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.loqo-toggle-btn {
+  padding: 8px 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.loqo-toggle-btn.active {
+  background-color: var(--bg-elevated);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.loqo-form-section {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 24px;
+}
+
+.loqo-field-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.loqo-field-header label,
+.loqo-section-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.loqo-inline-signout {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+.loqo-inline-signout:hover {
+  color: var(--accent-primary);
+}
+
+.loqo-input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: all var(--transition-fast);
+}
+
+.loqo-input:focus {
+  background-color: var(--bg-secondary);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-light);
+}
+
+.loqo-delivery-speeds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.loqo-speed-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-tertiary);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.loqo-speed-radio.selected {
+  border: 1px solid var(--accent-primary);
+}
+
+.loqo-card-row {
+  position: relative;
+}
+
+.loqo-card-badge {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.loqo-terms-row {
+  margin-top: 8px;
+  margin-bottom: 28px;
+}
+
+.loqo-checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.loqo-checkbox-label input {
+  margin-top: 3px;
+  accent-color: var(--accent-primary);
+}
+
+.loqo-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.loqo-btn-back {
+  padding: 12px 24px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.loqo-btn-back:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.loqo-btn-confirm {
+  padding: 14px 36px;
+  border-radius: var(--radius-md);
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.loqo-btn-confirm:hover {
+  transform: translateY(-2px);
+  opacity: 0.95;
+}
+
+/* Right Elevated Summary Card (Image 3) */
+.loqo-summary-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: var(--elevated-shadow);
+}
+
+.loqo-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 14px;
+}
+
+.loqo-summary-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.loqo-currency-selector {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.loqo-summary-items {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.loqo-item-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.loqo-item-thumb {
+  width: 58px;
+  height: 58px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+}
+
+.loqo-item-meta {
+  flex: 1;
+}
+
+.loqo-item-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.loqo-item-variant {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.loqo-item-remove-link {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #ef4444;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.loqo-item-remove-link:hover {
+  text-decoration: underline;
+}
+
+.loqo-item-price {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.loqo-coupon-group {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.loqo-coupon-input {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.loqo-coupon-btn {
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.loqo-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--border-light);
+  padding-top: 18px;
+  margin-bottom: 20px;
+}
+
+.loqo-calc-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.loqo-calc-line.discount {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.loqo-total-footer {
+  border-top: 1px solid var(--border-light);
+  padding-top: 18px;
+}
+
+.loqo-total-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.loqo-total-label {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.loqo-total-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.loqo-total-summary-statement {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .beats-hero-title {
+    font-size: 2.6rem;
+  }
+
+  .bose-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .loqo-checkout-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-layout-container {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .beats-hero-content {
+    align-items: center;
+  }
+
+  .beats-cta-row {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .beats-btn-buy,
+  .beats-btn-cart {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .bose-main-canvas {
+    min-height: 420px;
+    padding: 20px;
+  }
+
+  .bose-vertical-colors {
+    position: static;
+    flex-direction: row;
+    margin-bottom: 14px;
+  }
+
+  .bose-swatches-vertical {
+    flex-direction: row;
+  }
+
+  .bose-vertical-color-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+}

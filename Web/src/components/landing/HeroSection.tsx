@@ -14,66 +14,43 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onBuyFeatured,
   onAddFeaturedToCart,
 }) => {
-  const [selectedColor, setSelectedColor] = useState('Midnight Black');
+  const [selectedColor, setSelectedColor] = useState('Desert Dune');
 
   const heroColors = [
-    { name: 'Midnight Black', hex: '#1e293b' },
-    { name: 'Desert Dune', hex: '#b3927d' },
-    { name: 'Deep Espresso', hex: '#443831' },
+    { name: 'Slate Gray', hex: '#374151' },
+    { name: 'Desert Dune', hex: '#bba28b' },
+    { name: 'Espresso Brown', hex: '#59443b' },
   ];
 
   return (
-    <section className="hero-section">
-      <div className="container hero-container">
-        {/* Left Column: Inspiring Content mirroring Image 1 */}
-        <div className="hero-content">
-          <span className="hero-intro-label">Introducing</span>
+    <section className="hero-section beats-inspired-hero">
+      <div className="hero-ambient-glow" aria-hidden="true" />
 
-          <h1 className="hero-title">
-            BEATS STUDIO <span className="gradient-text">PRO</span>
+      <div className="container hero-layout-container">
+        {/* Left Column: Typography, Actions, Specs (Mirrors Image 1) */}
+        <div className="beats-hero-content">
+          <span className="beats-intro-pill">Introducing</span>
+
+          <h1 className="beats-hero-title">
+            BEATS STUDIO PRO
           </h1>
 
-          <p className="hero-subtitle">
-            Premium over-ear noise cancelling headphones engineered for pure acoustic immersion, spatial audio, and bespoke comfort.
+          <p className="beats-hero-subtitle">
+            Premium over-ear noise cancelling headphones
           </p>
 
-          {/* Pricing Row */}
-          <div className="hero-price-display">
-            <span className="hero-currency-symbol">$</span>
-            <span className="hero-price-val">199.99</span>
-            <span className="hero-price-strike">$279.99</span>
-          </div>
-
-          {/* Color Dots */}
-          <div className="hero-color-picker">
-            <span className="hero-color-label">Selected Color: <strong>{selectedColor}</strong></span>
-            <div className="hero-dots-row">
-              {heroColors.map((c) => (
-                <button
-                  key={c.name}
-                  type="button"
-                  className={`hero-color-dot ${selectedColor === c.name ? 'active' : ''}`}
-                  onClick={() => setSelectedColor(c.name)}
-                  title={c.name}
-                >
-                  <span style={{ backgroundColor: c.hex }} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Dual Action Buttons */}
-          <div className="hero-actions">
+          {/* Dual Pill CTA Buttons */}
+          <div className="beats-cta-row">
             <button
               type="button"
-              className="btn-primary hero-buy-pill"
+              className="beats-btn-buy"
               onClick={onBuyFeatured || onExploreClick}
             >
               Buy Now
             </button>
             <button
               type="button"
-              className="btn-secondary hero-cart-pill"
+              className="beats-btn-cart"
               onClick={onAddFeaturedToCart || onDealsClick}
             >
               <ShoppingCartIcon size={18} />
@@ -81,60 +58,73 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </button>
           </div>
 
-          {/* Feature Specs Badges (Inspiration Image 1) */}
-          <div className="hero-feature-pills-row">
-            <div className="hero-feature-pill">
-              <span className="pill-ico">🎧</span>
+          {/* Large Bold Price */}
+          <div className="beats-price-row">
+            <span className="beats-price-tag">$199.99</span>
+            <span className="beats-price-mrp">$279.99</span>
+          </div>
+
+          {/* Color Swatch Selector */}
+          <div className="beats-color-strip">
+            <div className="beats-color-dots">
+              {heroColors.map((color) => (
+                <button
+                  key={color.name}
+                  type="button"
+                  className={`beats-dot ${selectedColor === color.name ? 'active' : ''}`}
+                  onClick={() => setSelectedColor(color.name)}
+                  title={color.name}
+                  aria-label={color.name}
+                >
+                  <span style={{ backgroundColor: color.hex }} />
+                </button>
+              ))}
+            </div>
+            <span className="beats-color-name">{selectedColor}</span>
+          </div>
+
+          {/* 4 Feature Highlight Pills in 2x2 Grid (Image 1) */}
+          <div className="beats-features-grid">
+            <div className="beats-feature-pill">
+              <span className="beats-pill-icon">🎧</span>
               <span>Active Noise Cancellation</span>
             </div>
-            <div className="hero-feature-pill">
-              <span className="pill-ico">📡</span>
+            <div className="beats-feature-pill">
+              <span className="beats-pill-icon">📡</span>
               <span>Transparency Mode</span>
             </div>
-            <div className="hero-feature-pill">
-              <span className="pill-ico">🔋</span>
+            <div className="beats-feature-pill">
+              <span className="beats-pill-icon">🔋</span>
               <span>Up to 40 hours of listening</span>
             </div>
-            <div className="hero-feature-pill">
-              <span className="pill-ico">📱</span>
-              <span>Apple & Android Compatible</span>
+            <div className="beats-feature-pill">
+              <span className="beats-pill-icon">📱</span>
+              <span>Compatible with Apple & Android</span>
             </div>
           </div>
 
-          {/* Rating Stars Cluster */}
-          <div className="hero-ratings-strip">
-            <div className="hero-stars">
+          {/* Star Ratings Cluster */}
+          <div className="beats-ratings-row">
+            <div className="beats-stars-group">
               {[1, 2, 3, 4, 5].map((s) => (
-                <StarIcon key={s} size={15} filled />
+                <StarIcon key={s} size={16} filled />
               ))}
             </div>
-            <span className="hero-rating-text">890 Verified Reviews</span>
+            <span className="beats-rating-count">890 Ratings</span>
           </div>
         </div>
 
-        {/* Right Column: Hero Visual Showcase */}
-        <div className="hero-visual">
-          <div className="hero-card-main">
+        {/* Right Column: Hero Floating Photographic Artwork */}
+        <div className="beats-hero-visual">
+          <div className="beats-image-wrapper">
             <img
-              src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
-              alt="AeroPulse Studio Headphones"
-              className="hero-main-img"
+              src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1100&q=85"
+              alt="Beats Studio Pro Headphones"
+              className="beats-hero-img"
             />
-            <div className="hero-floating-badge badge-top-right">
-              <span className="badge-flair">🔥 Launch Special</span>
-              <span className="badge-title">Up to 30% Off</span>
-            </div>
-
-            <div className="hero-floating-card badge-bottom-left">
-              <div className="card-mini-meta">
-                <span className="card-mini-tag">Featured Pick</span>
-                <span className="card-mini-rating">★ 4.9 (1.4k+ reviews)</span>
-              </div>
-              <h4 className="card-mini-title">Spatial Audio Studio Edition</h4>
-              <div className="card-mini-price">
-                <span className="price-curr">$199.99</span>
-                <span className="price-old">$279.99</span>
-              </div>
+            <div className="beats-floating-chip">
+              <span className="chip-fire">🔥 Flagship Audio</span>
+              <span className="chip-discount">Save $80 Today</span>
             </div>
           </div>
         </div>

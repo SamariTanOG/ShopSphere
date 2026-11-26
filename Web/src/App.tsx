@@ -325,8 +325,10 @@ export function AppContent() {
             items={cartItems}
             currentUser={currentUser}
             onOrderComplete={handleOrderCompleted}
+            onRemoveItem={handleRemoveFromCart}
             onBackToCart={() => setIsCartOpen(true)}
             onBackToShop={() => navigateTo('landing')}
+            onLogout={handleLogout}
           />
         )}
 
