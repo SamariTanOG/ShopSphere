@@ -57,9 +57,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const strengthLabels = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'];
   const strengthColors = ['#ef4444', '#f97316', '#eab308', '#3b82f6', '#10b981'];
 
-  const handleFillDemo = () => {
-    setEmail('alex.morgan@shopsphere.io');
-    setPassword('ShopSphere2026!');
+  const handleFillDemo = (type: 'customer' | 'admin' = 'customer') => {
+    if (type === 'admin') {
+      setEmail('admin@shopsphere.io');
+      setPassword('AdminSphere2026!');
+    } else {
+      setEmail('alex.morgan@shopsphere.io');
+      setPassword('ShopSphere2026!');
+    }
     setErrorMessage('');
   };
 
@@ -77,10 +82,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       // Simulate authentication request
       setTimeout(() => {
         setIsLoading(false);
+        const isAdmin = email.toLowerCase().includes('admin');
         const user: User = {
           id: 'user-' + Date.now(),
-          name: email.includes('@') ? email.split('@')[0].replace('.', ' ') : 'Alex Morgan',
+          name: isAdmin
+            ? 'SuperAdmin'
+            : (email.includes('@') ? email.split('@')[0].replace('.', ' ') : 'Alex Morgan'),
           email: email.trim(),
+          role: isAdmin ? 'admin' : 'customer',
         };
         onSuccess(user);
       }, 700);
@@ -114,6 +123,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           id: 'user-' + Date.now(),
           name: fullName.trim(),
           email: email.trim(),
+          role: email.toLowerCase().includes('admin') ? 'admin' : 'customer',
         };
         onSuccess(user);
       }, 800);
@@ -128,6 +138,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         id: 'social-' + Date.now(),
         name: `${provider} Shopper`,
         email: `shopper@${provider.toLowerCase()}.com`,
+        role: 'customer',
       };
       onSuccess(user);
     }, 600);
@@ -279,14 +290,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             {/* Quick Demo Fill (for instant testing) */}
             {mode === 'signin' && (
               <div className="auth-demo-banner">
-                <span>Quick testing?</span>
-                <button
-                  type="button"
-                  className="auth-demo-btn"
-                  onClick={handleFillDemo}
-                >
-                  Fill Demo Account
-                </button>
+                <span>Instant testing?</span>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className="auth-demo-btn"
+                    onClick={() => handleFillDemo('customer')}
+                    title="Sign in as regular customer"
+                  >
+                    Customer Demo
+                  </button>
+                  <button
+                    type="button"
+                    className="auth-demo-btn admin"
+                    onClick={() => handleFillDemo('admin')}
+                    title="Sign in as Administrator"
+                  >
+                    Admin Demo
+                  </button>
+                </div>
               </div>
             )}
 

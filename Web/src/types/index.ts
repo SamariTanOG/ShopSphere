@@ -1,6 +1,15 @@
 export type Theme = 'light' | 'dark';
 
-export type AppPage = 'landing' | 'auth' | 'wishlist' | 'checkout' | 'product-detail' | 'order-success';
+export type AppPage =
+  | 'landing'
+  | 'auth'
+  | 'wishlist'
+  | 'checkout'
+  | 'product-detail'
+  | 'order-success'
+  | 'orders'
+  | 'order-detail'
+  | 'admin';
 
 export type AuthMode = 'signin' | 'signup';
 
@@ -9,6 +18,7 @@ export interface User {
   name: string;
   email: string;
   avatar?: string;
+  role: 'admin' | 'customer';
 }
 
 export interface ProductColor {
@@ -57,9 +67,12 @@ export type ShippingMethod = 'standard' | 'express' | 'overnight';
 
 export type PaymentMethod = 'credit_card' | 'paypal' | 'apple_pay' | 'upi';
 
+export type OrderStatus = 'processing' | 'shipped' | 'delivered' | 'cancelled';
+
 export interface Order {
   id: string;
   date: string;
+  status: OrderStatus;
   items: CartItem[];
   shippingAddress: ShippingAddress;
   shippingMethod: ShippingMethod;
@@ -70,4 +83,6 @@ export interface Order {
   discount: number;
   total: number;
   estimatedDelivery: string;
+  trackingNumber?: string;
+  carrier?: string;
 }

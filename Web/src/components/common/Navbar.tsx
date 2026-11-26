@@ -174,8 +174,42 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="dropdown-user-info">
                     <p className="dropdown-user-name">{currentUser.name}</p>
                     <p className="dropdown-user-email">{currentUser.email}</p>
+                    <span className="dropdown-user-role">Role: {currentUser.role}</span>
                   </div>
                   <hr className="dropdown-divider" />
+                  <button
+                    type="button"
+                    className="dropdown-item"
+                    onClick={() => {
+                      onNavigate('orders');
+                      setUserDropdownOpen(false);
+                    }}
+                  >
+                    📦 My Orders & Tracking
+                  </button>
+                  {currentUser.role === 'admin' ? (
+                    <button
+                      type="button"
+                      className="dropdown-item admin"
+                      onClick={() => {
+                        onNavigate('admin');
+                        setUserDropdownOpen(false);
+                      }}
+                    >
+                      🛡️ Admin Portal
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="dropdown-item"
+                      onClick={() => {
+                        onNavigate('admin');
+                        setUserDropdownOpen(false);
+                      }}
+                    >
+                      🛡️ Switch to Admin View
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="dropdown-item logout"
@@ -257,6 +291,24 @@ export const Navbar: React.FC<NavbarProps> = ({
               }}
             >
               My Wishlist ({wishlistCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('orders');
+                setMobileMenuOpen(false);
+              }}
+            >
+              📦 My Orders
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('admin');
+                setMobileMenuOpen(false);
+              }}
+            >
+              🛡️ Admin Portal
             </button>
             <button
               type="button"

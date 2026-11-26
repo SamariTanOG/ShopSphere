@@ -10,6 +10,7 @@ import { SparklesIcon } from '../components/common/Icons';
 
 interface LandingPageProps {
   onAddToCart: (product: Product) => void;
+  onBuyNow?: (product: Product) => void;
   wishlistIds: string[];
   onToggleWishlist: (product: Product) => void;
   onSelectProduct: (productId: string) => void;
@@ -18,6 +19,7 @@ interface LandingPageProps {
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onAddToCart,
+  onBuyNow,
   wishlistIds,
   onToggleWishlist,
   onSelectProduct,
@@ -63,6 +65,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <HeroSection
         onExploreClick={scrollToProducts}
         onDealsClick={scrollToDeals}
+        onBuyFeatured={() => onBuyNow ? onBuyNow(PRODUCTS[0]) : onSelectProduct(PRODUCTS[0].id)}
+        onAddFeaturedToCart={() => onAddToCart(PRODUCTS[0])}
       />
 
       {/* 2. Key Value Propositions */}

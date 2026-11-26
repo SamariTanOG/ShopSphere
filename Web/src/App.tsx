@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import type { AppPage, AuthMode, CartItem, Order, Product, User } from './types';
-import { PRODUCTS } from './data/products';
+import type { AppPage, AuthMode, CartItem, Order, OrderStatus, Product, User } from './types';
+import { PRODUCTS as INITIAL_PRODUCTS } from './data/products';
+import { INITIAL_MOCK_ORDERS } from './data/mockOrders';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
@@ -10,6 +11,9 @@ import { WishlistPage } from './pages/WishlistPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage } from './pages/OrderSuccessPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { OrderDetailPage } from './pages/OrderDetailPage';
+import { AdminPage } from './pages/AdminPage';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { CheckIcon } from './components/common/Icons';
 import './App.css';
@@ -17,25 +21,25 @@ import './App.css';
 export function AppContent() {
   const [currentPage, setCurrentPage] = useState<AppPage>('landing');
   const [selectedProductId, setSelectedProductId] = useState<string>('prod-1');
+  const [selectedOrderId, setSelectedOrderId] = useState<string>('SPH-892410');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
+
+  // Application Data States
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [orders, setOrders] = useState<Order[]>(INITIAL_MOCK_ORDERS);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
+
+  // Default demo user (Customer)
+  const [currentUser, setCurrentUser] = useState<User | null>({
+    id: 'user-default-1',
+    name: 'Alex Morgan',
+    email: 'alex.morgan@shopsphere.io',
+    role: 'customer',
+  });
 
   const [cartItems, setCartItems] = useState<CartItem[]>([
     {
-      product: {
-        id: 'prod-1',
-        name: 'AeroPulse Wireless Noise-Cancelling Headphones',
-        category: 'electronics',
-        price: 199.99,
-        originalPrice: 279.99,
-        rating: 4.9,
-        reviewsCount: 1420,
-        image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
-        tag: 'Bestseller',
-        inStock: true,
-        stockCount: 14,
-        description: 'Immersive spatial audio with active noise-cancellation.',
-      },
+      product: INITIAL_PRODUCTS[0],
       quantity: 1,
       selectedColor: 'Midnight Black',
     },
@@ -43,14 +47,12 @@ export function AppContent() {
 
   const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-2', 'prod-7']);
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Sync with browser standard URL pathname (HTML5 History API)
+  // Parse and synchronize with standard browser URL pathnames (HTML5 History API)
   useEffect(() => {
     const parseRoute = (pathname: string) => {
-      // Normalize pathname
       const path = pathname.replace(/\/+$/, '') || '/';
 
       if (path.startsWith('/product/')) {
@@ -61,6 +63,18 @@ export function AppContent() {
         } else {
           setCurrentPage('landing');
         }
+      } else if (path.startsWith('/orders/')) {
+        const orderId = path.replace('/orders/', '').split('/')[0];
+        if (orderId) {
+          setSelectedOrderId(orderId);
+          setCurrentPage('order-detail');
+        } else {
+          setCurrentPage('orders');
+        }
+      } else if (path === '/orders') {
+        setCurrentPage('orders');
+      } else if (path === '/admin') {
+        setCurrentPage('admin');
       } else if (path === '/wishlist') {
         setCurrentPage('wishlist');
       } else if (path === '/checkout') {
@@ -75,7 +89,7 @@ export function AppContent() {
     };
 
     const handleLocationChange = () => {
-      // Clean up legacy hash if present (e.g. #/wishlist -> /wishlist)
+      // Clean up legacy hash if present (e.g. #/orders -> /orders)
       if (window.location.hash && window.location.hash.startsWith('#/')) {
         const cleanPath = window.location.hash.replace('#', '');
         window.history.replaceState({}, '', cleanPath);
@@ -90,18 +104,23 @@ export function AppContent() {
     return () => window.removeEventListener('popstate', handleLocationChange);
   }, []);
 
-  const navigateTo = (page: AppPage, productId?: string) => {
+  const navigateTo = (page: AppPage, paramId?: string) => {
     let targetPath = '/';
-    if (page === 'product-detail' && productId) {
-      targetPath = `/product/${productId}`;
-      setSelectedProductId(productId);
+
+    if (page === 'product-detail') {
+      const id = paramId || selectedProductId;
+      setSelectedProductId(id);
+      targetPath = `/product/${id}`;
+    } else if (page === 'order-detail') {
+      const oId = paramId || selectedOrderId;
+      setSelectedOrderId(oId);
+      targetPath = `/orders/${oId}`;
     } else if (page === 'landing') {
       targetPath = '/';
     } else {
       targetPath = `/${page}`;
     }
 
-    // Only push if path changed
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -113,7 +132,7 @@ export function AppContent() {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 3000);
+    }, 3200);
   };
 
   const handleAddToCart = (product: Product, quantity = 1, color?: string) => {
@@ -170,7 +189,7 @@ export function AppContent() {
   };
 
   const handleMoveAllWishlistToCart = () => {
-    const itemsToAdd = PRODUCTS.filter((p) => wishlistIds.includes(p.id));
+    const itemsToAdd = products.filter((p) => wishlistIds.includes(p.id));
     itemsToAdd.forEach((p) => {
       handleAddToCart(p, 1);
     });
@@ -180,25 +199,61 @@ export function AppContent() {
 
   const handleAuthSuccess = (user: User) => {
     setCurrentUser(user);
-    navigateTo('landing');
-    showToast(`Welcome, ${user.name}! You are now signed in.`);
+    if (user.role === 'admin') {
+      navigateTo('admin');
+      showToast(`Welcome back, Administrator ${user.name}!`);
+    } else {
+      navigateTo('landing');
+      showToast(`Welcome back, ${user.name}!`);
+    }
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
+    navigateTo('landing');
     showToast('You have been signed out successfully.');
   };
 
   const handleOrderCompleted = (order: Order) => {
     setLastOrder(order);
+    setOrders((prev) => [order, ...prev]);
     setCartItems([]);
     navigateTo('order-success');
     showToast(`🎉 Order #${order.id} placed successfully!`);
   };
 
-  const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  const handleUpdateOrderStatus = (orderId: string, newStatus: OrderStatus) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+    );
+  };
 
-  // Determine if header should be displayed
+  const handleAddProduct = (newProd: Product) => {
+    setProducts((prev) => [newProd, ...prev]);
+  };
+
+  const handleUpdateProductStock = (productId: string, stock: number) => {
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === productId ? { ...p, stockCount: stock, inStock: stock > 0 } : p
+      )
+    );
+  };
+
+  const handleLoginAsAdminDemo = () => {
+    const adminUser: User = {
+      id: 'admin-1',
+      name: 'SuperAdmin',
+      email: 'admin@shopsphere.io',
+      role: 'admin',
+    };
+    setCurrentUser(adminUser);
+    navigateTo('admin');
+    showToast('Signed in with Administrator credentials!');
+  };
+
+  const currentOrder = orders.find((o) => o.id === selectedOrderId) || orders[0];
+  const totalCartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const showHeader = currentPage !== 'auth';
 
   return (
@@ -234,6 +289,7 @@ export function AppContent() {
         {currentPage === 'landing' && (
           <LandingPage
             onAddToCart={(prod) => handleAddToCart(prod, 1)}
+            onBuyNow={(prod) => handleBuyNow(prod, 1)}
             wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
             onSelectProduct={(id) => navigateTo('product-detail', id)}
@@ -281,6 +337,55 @@ export function AppContent() {
           />
         )}
 
+        {currentPage === 'orders' && (
+          <OrdersPage
+            orders={orders}
+            currentUser={currentUser}
+            onSelectOrder={(id) => navigateTo('order-detail', id)}
+            onReorder={(prods) => {
+              prods.forEach((p) => handleAddToCart(p, 1));
+              setIsCartOpen(true);
+            }}
+            onNavigateToAuth={() => {
+              setAuthMode('signin');
+              navigateTo('auth');
+            }}
+            onBackToShop={() => navigateTo('landing')}
+          />
+        )}
+
+        {currentPage === 'order-detail' && (
+          <OrderDetailPage
+            order={currentOrder}
+            currentUser={currentUser}
+            onBackToOrders={() => navigateTo('orders')}
+            onReorder={(prods) => {
+              prods.forEach((p) => handleAddToCart(p, 1));
+              setIsCartOpen(true);
+            }}
+            onNavigateToAuth={() => {
+              setAuthMode('signin');
+              navigateTo('auth');
+            }}
+            onBackToShop={() => navigateTo('landing')}
+            onShowToast={showToast}
+          />
+        )}
+
+        {currentPage === 'admin' && (
+          <AdminPage
+            currentUser={currentUser}
+            products={products}
+            orders={orders}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onAddProduct={handleAddProduct}
+            onUpdateProductStock={handleUpdateProductStock}
+            onLoginAsAdminDemo={handleLoginAsAdminDemo}
+            onBackToShop={() => navigateTo('landing')}
+            onShowToast={showToast}
+          />
+        )}
+
         {currentPage === 'auth' && (
           <AuthPage
             initialMode={authMode}
@@ -290,10 +395,12 @@ export function AppContent() {
         )}
       </main>
 
-      {/* Footer (shown on landing, wishlist, and product detail) */}
-      {(currentPage === 'landing' || currentPage === 'wishlist' || currentPage === 'product-detail') && (
-        <Footer />
-      )}
+      {/* Footer on public customer views */}
+      {(currentPage === 'landing' ||
+        currentPage === 'wishlist' ||
+        currentPage === 'product-detail' ||
+        currentPage === 'orders' ||
+        currentPage === 'order-detail') && <Footer />}
 
       {/* Shopping Cart Drawer */}
       <CartDrawer

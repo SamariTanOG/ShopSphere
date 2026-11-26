@@ -157,6 +157,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       const newOrder: Order = {
         id: `SPH-${Math.floor(100000 + Math.random() * 900000)}`,
         date: new Date().toLocaleDateString('en-US', options),
+        status: 'processing',
+        trackingNumber: `TRK-${Math.floor(1000000000 + Math.random() * 9000000000)}`,
+        carrier: shippingMethod === 'standard' ? 'USPS Tracked Priority' : 'FedEx Express Courier',
         items: [...items],
         shippingAddress,
         shippingMethod,
