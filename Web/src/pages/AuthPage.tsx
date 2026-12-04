@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { AuthMode, User } from '../types';
+import { ApiError, api } from '../services/api';
 import {
   LockIcon,
   MailIcon,
@@ -68,7 +69,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setErrorMessage('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
@@ -78,21 +79,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         return;
       }
       setIsLoading(true);
-
-      // Simulate authentication request
-      setTimeout(() => {
+      try {
+        const res = await api.signIn(email.trim(), password);
+        onSuccess(res.user);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to reach API Gateway. Please ensure backend is running on port 8000.'
+        );
+      } finally {
         setIsLoading(false);
-        const isAdmin = email.toLowerCase().includes('admin');
-        const user: User = {
-          id: 'user-' + Date.now(),
-          name: isAdmin
-            ? 'SuperAdmin'
-            : (email.includes('@') ? email.split('@')[0].replace('.', ' ') : 'Alex Morgan'),
-          email: email.trim(),
-          role: isAdmin ? 'admin' : 'customer',
-        };
-        onSuccess(user);
-      }, 700);
+      }
     } else {
       // Sign Up validation
       if (!fullName.trim()) {
@@ -117,36 +115,46 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       }
 
       setIsLoading(true);
-      setTimeout(() => {
+      try {
+        const res = await api.signUp(fullName.trim(), email.trim(), password);
+        onSuccess(res.user);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to reach API Gateway. Please ensure backend is running on port 8000.'
+        );
+      } finally {
         setIsLoading(false);
-        const user: User = {
-          id: 'user-' + Date.now(),
-          name: fullName.trim(),
-          email: email.trim(),
-          role: email.toLowerCase().includes('admin') ? 'admin' : 'customer',
-        };
-        onSuccess(user);
-      }, 800);
+      }
     }
   };
 
-  const handleSocialAuth = (provider: string) => {
+  const handleSocialAuth = async (provider: 'Google' | 'Apple' | 'GitHub') => {
+    setErrorMessage('');
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await api.socialAuth(provider);
+      onSuccess(res.user);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reach API Gateway. Please ensure backend is running on port 8000.'
+      );
+    } finally {
       setIsLoading(false);
-      const user: User = {
-        id: 'social-' + Date.now(),
-        name: `${provider} Shopper`,
-        email: `shopper@${provider.toLowerCase()}.com`,
-        role: 'customer',
-      };
-      onSuccess(user);
-    }, 600);
+    }
   };
 
-  const handleForgotPasswordSubmit = (e: React.FormEvent) => {
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (forgotEmail.includes('@')) {
+      try {
+        await api.forgotPassword(forgotEmail);
+      } catch {
+        // Show standard non-enumerating feedback
+      }
       setForgotSuccess(true);
       setTimeout(() => {
         setForgotModalOpen(false);

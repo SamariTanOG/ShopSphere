@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { CartItem, Order, PaymentMethod, ShippingAddress, ShippingMethod, User } from '../types';
+import { ApiError, api } from '../services/api';
 
 interface CheckoutPageProps {
   items: CartItem[];
@@ -8,6 +9,7 @@ interface CheckoutPageProps {
   onRemoveItem?: (productId: string) => void;
   onBackToCart: () => void;
   onBackToShop: () => void;
+  onNavigateToAuth?: () => void;
   onLogout?: () => void;
 }
 
@@ -17,6 +19,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   onOrderComplete,
   onRemoveItem,
   onBackToShop,
+  onNavigateToAuth,
   onLogout,
 }) => {
   // Shipping Address State - defaults to empty strings so placeholders display
@@ -84,16 +87,22 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     setErrors({});
   };
 
-  const handleApplyPromo = (e: React.FormEvent) => {
+  const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (promoCode.trim().toUpperCase() === 'SPHERE20') {
-      setAppliedDiscountRate(0.20);
-      setPromoMessage({ text: 'Coupon applied! 20% discount', type: 'success' });
-    } else if (promoCode.trim().toUpperCase() === 'LAUNCH15') {
-      setAppliedDiscountRate(0.15);
-      setPromoMessage({ text: 'Coupon applied! 15% discount', type: 'success' });
-    } else {
-      setPromoMessage({ text: 'Invalid coupon. Try SPHERE20', type: 'error' });
+    try {
+      const res = await api.validatePromo(promoCode);
+      setAppliedDiscountRate(res.discount_rate);
+      setPromoMessage({ text: res.message, type: res.valid ? 'success' : 'error' });
+    } catch {
+      if (promoCode.trim().toUpperCase() === 'SPHERE20') {
+        setAppliedDiscountRate(0.20);
+        setPromoMessage({ text: 'Coupon applied! 20% discount', type: 'success' });
+      } else if (promoCode.trim().toUpperCase() === 'LAUNCH15') {
+        setAppliedDiscountRate(0.15);
+        setPromoMessage({ text: 'Coupon applied! 15% discount', type: 'success' });
+      } else {
+        setPromoMessage({ text: 'Invalid coupon. Try SPHERE20', type: 'error' });
+      }
     }
   };
 
@@ -122,38 +131,39 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     return Object.keys(errs).length === 0;
   };
 
-  const handleConfirmPayment = (e: React.FormEvent) => {
+  const handleConfirmPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      setErrors({ terms: 'Please sign in to place your order securely.' });
+      if (onNavigateToAuth) onNavigateToAuth();
+      return;
+    }
     if (!validate()) return;
 
     setIsProcessing(true);
-    const deliveryDays = shippingMethod === 'overnight' ? 1 : shippingMethod === 'express' ? 2 : 4;
-    const deliveryDate = new Date();
-    deliveryDate.setDate(deliveryDate.getDate() + deliveryDays);
-    const options: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
-
-    setTimeout(() => {
-      setIsProcessing(false);
-      const newOrder: Order = {
-        id: `SPH-${Math.floor(100000 + Math.random() * 900000)}`,
-        date: new Date().toLocaleDateString('en-US', options),
-        status: 'processing',
-        trackingNumber: `TRK-${Math.floor(1000000000 + Math.random() * 9000000000)}`,
-        carrier: shippingMethod === 'standard' ? 'USPS Tracked Priority' : 'FedEx Express Courier',
-        items: [...items],
+    try {
+      const createdOrder = await api.checkout({
         shippingAddress,
         shippingMethod,
         paymentMethod,
-        cardLast4: paymentMethod === 'credit_card' ? (cardNumber.replace(/\s/g, '').slice(-4) || '8829') : undefined,
-        subtotal,
-        shippingCost,
-        discount,
-        total,
-        estimatedDelivery: deliveryDate.toLocaleDateString('en-US', options),
-      };
-
-      onOrderComplete(newOrder);
-    }, 1200);
+        cardLast4:
+          paymentMethod === 'credit_card'
+            ? cardNumber.replace(/\s/g, '').slice(-4) || '8829'
+            : undefined,
+        promoCode: appliedDiscountRate > 0 ? promoCode.trim() : undefined,
+        items,
+      });
+      onOrderComplete(createdOrder);
+    } catch (err) {
+      setErrors({
+        terms:
+          err instanceof ApiError
+            ? err.message
+            : 'Payment authorization failed. Is the API Gateway running?',
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   if (items.length === 0) {

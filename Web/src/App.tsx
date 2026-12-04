@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { AppPage, AuthMode, CartItem, Order, OrderStatus, Product, User } from './types';
 import { PRODUCTS as INITIAL_PRODUCTS } from './data/products';
 import { INITIAL_MOCK_ORDERS } from './data/mockOrders';
+import { ApiError, api, getStoredToken, setStoredToken } from './services/api';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
@@ -28,27 +29,80 @@ export function AppContent() {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [orders, setOrders] = useState<Order[]>(INITIAL_MOCK_ORDERS);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
-  // Default demo user (Customer)
-  const [currentUser, setCurrentUser] = useState<User | null>({
-    id: 'user-default-1',
-    name: 'Alex Morgan',
-    email: 'alex.morgan@shopsphere.io',
-    role: 'customer',
-  });
-
-  const [cartItems, setCartItems] = useState<CartItem[]>([
-    {
-      product: INITIAL_PRODUCTS[0],
-      quantity: 1,
-      selectedColor: 'Midnight Black',
-    },
-  ]);
-
-  const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-2', 'prod-7']);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? null : curr));
+    }, 3200);
+  }, []);
+
+  const hydrateUserData = useCallback(async (user: User, guestCart: CartItem[] = []) => {
+    try {
+      // Push any guest cart items into server cart on sign-in
+      if (guestCart.length > 0) {
+        for (const item of guestCart) {
+          await api.addToCart(item.product, item.quantity, item.selectedColor);
+        }
+      }
+
+      const [wishlistRes, cartRes, ordersRes] = await Promise.all([
+        api.getWishlist().catch(() => null),
+        api.getCart().catch(() => null),
+        (user.role === 'admin' ? api.getAdminOrders() : api.getOrders()).catch(() => null),
+      ]);
+
+      if (wishlistRes) setWishlistIds(wishlistRes.product_ids);
+      if (cartRes) setCartItems(cartRes);
+      if (ordersRes) {
+        setOrders(ordersRes);
+        if (ordersRes.length > 0) setSelectedOrderId(ordersRes[0].id);
+      }
+    } catch {
+      // Keep local state if a downstream microservice is offline
+    }
+  }, []);
+
+  // Load products & restore JWT session on initial mount
+  useEffect(() => {
+    let active = true;
+
+    const bootstrap = async () => {
+      try {
+        const liveProducts = await api.getProducts();
+        if (active && liveProducts.length > 0) {
+          setProducts(liveProducts);
+        }
+      } catch {
+        // Fallback to INITIAL_PRODUCTS if API Gateway is offline
+      }
+
+      const token = getStoredToken();
+      if (token) {
+        try {
+          const user = await api.getMe();
+          if (active) {
+            setCurrentUser(user);
+            await hydrateUserData(user);
+          }
+        } catch {
+          setStoredToken(null);
+        }
+      }
+    };
+
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [hydrateUserData]);
 
   // Parse and synchronize with standard browser URL pathnames (HTML5 History API)
   useEffect(() => {
@@ -89,7 +143,6 @@ export function AppContent() {
     };
 
     const handleLocationChange = () => {
-      // Clean up legacy hash if present (e.g. #/orders -> /orders)
       if (window.location.hash && window.location.hash.startsWith('#/')) {
         const cleanPath = window.location.hash.replace('#', '');
         window.history.replaceState({}, '', cleanPath);
@@ -128,14 +181,18 @@ export function AppContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 3200);
-  };
+  const handleAddToCart = async (product: Product, quantity = 1, color?: string) => {
+    if (currentUser && getStoredToken()) {
+      try {
+        const updatedCart = await api.addToCart(product, quantity, color);
+        setCartItems(updatedCart);
+        showToast(`Added ${quantity}x "${product.name.slice(0, 22)}..." to cart!`);
+        return;
+      } catch {
+        // Fallback to local state
+      }
+    }
 
-  const handleAddToCart = (product: Product, quantity = 1, color?: string) => {
     setCartItems((prev) => {
       const existing = prev.find(
         (item) => item.product.id === product.id && item.selectedColor === color
@@ -152,17 +209,30 @@ export function AppContent() {
     showToast(`Added ${quantity}x "${product.name.slice(0, 22)}..." to cart!`);
   };
 
-  const handleBuyNow = (product: Product, quantity = 1, color?: string) => {
-    handleAddToCart(product, quantity, color);
+  const handleBuyNow = async (product: Product, quantity = 1, color?: string) => {
+    await handleAddToCart(product, quantity, color);
     navigateTo('checkout');
   };
 
-  const handleUpdateQuantity = (productId: string, delta: number) => {
+  const handleUpdateQuantity = async (productId: string, delta: number) => {
+    const targetItem = cartItems.find((i) => i.product.id === productId);
+    if (!targetItem) return;
+    const newQty = targetItem.quantity + delta;
+
+    if (currentUser && getStoredToken()) {
+      try {
+        const updated = await api.updateCartItem(productId, Math.max(0, newQty), targetItem.selectedColor);
+        setCartItems(updated);
+        return;
+      } catch {
+        // Fallback to local update
+      }
+    }
+
     setCartItems((prev) =>
       prev
         .map((item) => {
           if (item.product.id === productId) {
-            const newQty = item.quantity + delta;
             return newQty > 0 ? { ...item, quantity: newQty } : null;
           }
           return item;
@@ -171,34 +241,63 @@ export function AppContent() {
     );
   };
 
-  const handleRemoveFromCart = (productId: string) => {
+  const handleRemoveFromCart = async (productId: string) => {
+    if (currentUser && getStoredToken()) {
+      try {
+        const updated = await api.removeCartItem(productId);
+        setCartItems(updated);
+        showToast('Item removed from cart.');
+        return;
+      } catch {
+        // Fallback
+      }
+    }
+
     setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
     showToast('Item removed from cart.');
   };
 
-  const handleToggleWishlist = (product: Product) => {
-    setWishlistIds((prev) => {
-      if (prev.includes(product.id)) {
-        showToast(`Removed from wishlist.`);
-        return prev.filter((id) => id !== product.id);
-      } else {
-        showToast(`Added "${product.name.slice(0, 20)}..." to wishlist! ❤️`);
-        return [...prev, product.id];
-      }
-    });
+  const handleToggleWishlist = async (product: Product) => {
+    if (!currentUser || !getStoredToken()) {
+      showToast('Please sign in to save items to your wishlist.');
+      setAuthMode('signin');
+      navigateTo('auth');
+      return;
+    }
+
+    try {
+      const res = await api.toggleWishlist(product.id);
+      setWishlistIds((prev) =>
+        res.wishlisted
+          ? prev.includes(product.id)
+            ? prev
+            : [...prev, product.id]
+          : prev.filter((id) => id !== product.id)
+      );
+      showToast(
+        res.wishlisted
+          ? `Added "${product.name.slice(0, 20)}..." to wishlist! ❤️`
+          : 'Removed from wishlist.'
+      );
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update wishlist.');
+    }
   };
 
-  const handleMoveAllWishlistToCart = () => {
+  const handleMoveAllWishlistToCart = async () => {
     const itemsToAdd = products.filter((p) => wishlistIds.includes(p.id));
-    itemsToAdd.forEach((p) => {
-      handleAddToCart(p, 1);
-    });
+    for (const p of itemsToAdd) {
+      await handleAddToCart(p, 1);
+    }
     showToast(`Moved ${itemsToAdd.length} items to your shopping cart! 🛒`);
     setIsCartOpen(true);
   };
 
-  const handleAuthSuccess = (user: User) => {
+  const handleAuthSuccess = async (user: User) => {
+    const guestCart = [...cartItems];
     setCurrentUser(user);
+    await hydrateUserData(user, guestCart);
+
     if (user.role === 'admin') {
       navigateTo('admin');
       showToast(`Welcome back, Administrator ${user.name}!`);
@@ -209,7 +308,10 @@ export function AppContent() {
   };
 
   const handleLogout = () => {
+    setStoredToken(null);
     setCurrentUser(null);
+    setWishlistIds([]);
+    setOrders([]);
     navigateTo('landing');
     showToast('You have been signed out successfully.');
   };
@@ -222,34 +324,55 @@ export function AppContent() {
     showToast(`🎉 Order #${order.id} placed successfully!`);
   };
 
-  const handleUpdateOrderStatus = (orderId: string, newStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
-    );
+  const handleUpdateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
+    try {
+      const updated = await api.updateOrderStatus(orderId, newStatus);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to update order status.');
+    }
   };
 
-  const handleAddProduct = (newProd: Product) => {
-    setProducts((prev) => [newProd, ...prev]);
+  const handleAddProduct = async (payload: {
+    name: string;
+    category: string;
+    price: number;
+    stockCount: number;
+    image: string;
+    description: string;
+  }) => {
+    try {
+      const created = await api.createProduct(payload);
+      setProducts((prev) => [created, ...prev]);
+      showToast(`Product "${created.name}" created successfully!`);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to create product.');
+    }
   };
 
-  const handleUpdateProductStock = (productId: string, stock: number) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === productId ? { ...p, stockCount: stock, inStock: stock > 0 } : p
-      )
-    );
+  const handleUpdateProductStock = async (productId: string, stock: number) => {
+    try {
+      const updated = await api.updateProductStock(productId, stock);
+      setProducts((prev) => prev.map((p) => (p.id === productId ? updated : p)));
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to update stock.');
+    }
   };
 
-  const handleLoginAsAdminDemo = () => {
-    const adminUser: User = {
-      id: 'admin-1',
-      name: 'SuperAdmin',
-      email: 'admin@shopsphere.io',
-      role: 'admin',
-    };
-    setCurrentUser(adminUser);
-    navigateTo('admin');
-    showToast('Signed in with Administrator credentials!');
+  const handleLoginAsAdminDemo = async () => {
+    try {
+      const res = await api.signIn('admin@shopsphere.io', 'AdminSphere2026!');
+      setCurrentUser(res.user);
+      await hydrateUserData(res.user);
+      navigateTo('admin');
+      showToast('Signed in with Administrator credentials!');
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : 'Could not reach API Gateway at http://127.0.0.1:8000.'
+      );
+    }
   };
 
   const currentOrder = orders.find((o) => o.id === selectedOrderId) || orders[0];
@@ -288,6 +411,7 @@ export function AppContent() {
       <main className="main-content">
         {currentPage === 'landing' && (
           <LandingPage
+            products={products}
             onAddToCart={(prod) => handleAddToCart(prod, 1)}
             onBuyNow={(prod) => handleBuyNow(prod, 1)}
             wishlistIds={wishlistIds}
@@ -299,6 +423,7 @@ export function AppContent() {
 
         {currentPage === 'wishlist' && (
           <WishlistPage
+            products={products}
             wishlistIds={wishlistIds}
             onToggleWishlist={handleToggleWishlist}
             onAddToCart={(prod) => handleAddToCart(prod, 1)}
@@ -310,6 +435,7 @@ export function AppContent() {
 
         {currentPage === 'product-detail' && (
           <ProductDetailPage
+            products={products}
             productId={selectedProductId}
             onAddToCart={handleAddToCart}
             onBuyNow={handleBuyNow}
@@ -328,6 +454,10 @@ export function AppContent() {
             onRemoveItem={handleRemoveFromCart}
             onBackToCart={() => setIsCartOpen(true)}
             onBackToShop={() => navigateTo('landing')}
+            onNavigateToAuth={() => {
+              setAuthMode('signin');
+              navigateTo('auth');
+            }}
             onLogout={handleLogout}
           />
         )}
@@ -344,8 +474,10 @@ export function AppContent() {
             orders={orders}
             currentUser={currentUser}
             onSelectOrder={(id) => navigateTo('order-detail', id)}
-            onReorder={(prods) => {
-              prods.forEach((p) => handleAddToCart(p, 1));
+            onReorder={async (prods) => {
+              for (const p of prods) {
+                await handleAddToCart(p, 1);
+              }
               setIsCartOpen(true);
             }}
             onNavigateToAuth={() => {
@@ -361,8 +493,10 @@ export function AppContent() {
             order={currentOrder}
             currentUser={currentUser}
             onBackToOrders={() => navigateTo('orders')}
-            onReorder={(prods) => {
-              prods.forEach((p) => handleAddToCart(p, 1));
+            onReorder={async (prods) => {
+              for (const p of prods) {
+                await handleAddToCart(p, 1);
+              }
               setIsCartOpen(true);
             }}
             onNavigateToAuth={() => {

@@ -12,7 +12,14 @@ interface AdminPageProps {
   products: Product[];
   orders: Order[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
-  onAddProduct: (product: Product) => void;
+  onAddProduct: (payload: {
+    name: string;
+    category: string;
+    price: number;
+    stockCount: number;
+    image: string;
+    description: string;
+  }) => Promise<void> | void;
   onUpdateProductStock: (productId: string, stock: number) => void;
   onLoginAsAdminDemo: () => void;
   onBackToShop: () => void;
@@ -81,7 +88,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
   const pendingOrdersCount = orders.filter((o) => o.status === 'processing').length;
 
-  const handleCreateProduct = (e: React.FormEvent) => {
+  const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newPrice.trim()) {
       onShowToast('Please fill out product name and price.');
@@ -91,23 +98,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     const priceNum = parseFloat(newPrice);
     const stockNum = parseInt(newStock, 10) || 10;
 
-    const created: Product = {
-      id: `prod-${Date.now()}`,
+    await onAddProduct({
       name: newName.trim(),
       category: newCategory,
       price: priceNum,
-      originalPrice: priceNum * 1.25,
-      rating: 5.0,
-      reviewsCount: 1,
-      image: newImage.trim(),
-      inStock: stockNum > 0,
       stockCount: stockNum,
-      tag: 'New Arrival',
+      image: newImage.trim(),
       description: newDescription.trim() || 'Curated high-performance lifestyle essential.',
-    };
-
-    onAddProduct(created);
-    onShowToast(`Product "${created.name}" created successfully!`);
+    });
     setIsAddModalOpen(false);
     setNewName('');
     setNewPrice('');

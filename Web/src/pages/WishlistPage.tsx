@@ -10,6 +10,7 @@ import {
 } from '../components/common/Icons';
 
 interface WishlistPageProps {
+  products?: Product[];
   wishlistIds: string[];
   onToggleWishlist: (product: Product) => void;
   onAddToCart: (product: Product) => void;
@@ -19,6 +20,7 @@ interface WishlistPageProps {
 }
 
 export const WishlistPage: React.FC<WishlistPageProps> = ({
+  products = PRODUCTS,
   wishlistIds,
   onToggleWishlist,
   onAddToCart,
@@ -26,7 +28,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
   onSelectProduct,
   onBackToShop,
 }) => {
-  const wishlistedProducts = PRODUCTS.filter((p) => wishlistIds.includes(p.id));
+  const wishlistedProducts = products.filter((p) => wishlistIds.includes(p.id));
 
   return (
     <div className="wishlist-page container">

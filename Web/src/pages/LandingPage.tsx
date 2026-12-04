@@ -9,6 +9,7 @@ import { TestimonialsSection } from '../components/landing/TestimonialsSection';
 import { SparklesIcon } from '../components/common/Icons';
 
 interface LandingPageProps {
+  products?: Product[];
   onAddToCart: (product: Product) => void;
   onBuyNow?: (product: Product) => void;
   wishlistIds: string[];
@@ -18,6 +19,7 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
+  products = PRODUCTS,
   onAddToCart,
   onBuyNow,
   wishlistIds,
@@ -29,7 +31,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'rating'>('featured');
 
   // Filter products by category and search
-  const filteredProducts = PRODUCTS.filter((product: Product) => {
+  const filteredProducts = products.filter((product: Product) => {
     const matchesCategory =
       selectedCategory === 'all' || product.category === selectedCategory;
     const matchesSearch =
@@ -65,8 +67,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <HeroSection
         onExploreClick={scrollToProducts}
         onDealsClick={scrollToDeals}
-        onBuyFeatured={() => onBuyNow ? onBuyNow(PRODUCTS[0]) : onSelectProduct(PRODUCTS[0].id)}
-        onAddFeaturedToCart={() => onAddToCart(PRODUCTS[0])}
+        onBuyFeatured={() =>
+          products[0] && (onBuyNow ? onBuyNow(products[0]) : onSelectProduct(products[0].id))
+        }
+        onAddFeaturedToCart={() => products[0] && onAddToCart(products[0])}
       />
 
       {/* 2. Key Value Propositions */}

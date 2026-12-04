@@ -12,6 +12,7 @@ import {
 } from '../components/common/Icons';
 
 interface ProductDetailPageProps {
+  products?: Product[];
   productId: string;
   onAddToCart: (product: Product, quantity?: number, color?: string) => void;
   onBuyNow: (product: Product, quantity?: number, color?: string) => void;
@@ -22,6 +23,7 @@ interface ProductDetailPageProps {
 }
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
+  products = PRODUCTS,
   productId,
   onAddToCart,
   onBuyNow,
@@ -30,7 +32,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onSelectProduct,
   onBackToShop,
 }) => {
-  const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+  const product = products.find((p) => p.id === productId) || products[0];
 
   const galleryImages = product.additionalImages && product.additionalImages.length > 0
     ? product.additionalImages
@@ -63,7 +65,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     onBuyNow(product, quantity, selectedColor);
   };
 
-  const relatedProducts = PRODUCTS.filter(
+  const relatedProducts = products.filter(
     (p) => p.category === product.category && p.id !== product.id
   ).slice(0, 3);
 
