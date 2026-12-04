@@ -1,0 +1,24 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: shopsphere-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP broker port
+      - "15672:15672"   # RabbitMQ Management UI (guest / guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: shopsphere-jaeger
+    ports:
+      - "16686:16686"   # Jaeger UI
+      - "4318:4318"     # OpenTelemetry OTLP HTTP receiver
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"

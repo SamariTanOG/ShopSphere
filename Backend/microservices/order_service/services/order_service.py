@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
+import logging
 import random
 
+import httpx
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,8 +22,13 @@ from microservices.order_service.schemas.order import (
     PromoValidateResponse,
     ShippingAddressSchema,
 )
+from shared.config import get_settings
 from shared.events import OrderCreatedEvent, OrderStatusUpdatedEvent, get_event_bus
 from shared.events.schemas import OrderItemPayload
+from shared.telemetry import get_tracer, set_span_attributes
+
+logger = logging.getLogger("shopsphere.order.service")
+tracer = get_tracer("shopsphere.order.service")
 
 PROMO_CODES = {
     "SPHERE20": 0.20,
@@ -51,6 +58,8 @@ class OrderService:
             shipping_method=order.shipping_method,  # type: ignore[arg-type]
             payment_method=order.payment_method,  # type: ignore[arg-type]
             card_last4=order.card_last4,
+            payment_transaction_id=order.payment_transaction_id,
+            payment_status=order.payment_status,
             subtotal=order.subtotal,
             shipping_cost=order.shipping_cost,
             discount=order.discount,
@@ -307,100 +316,197 @@ class OrderService:
         )
 
     # ---------------- Checkout & Order Creation ----------------
-    @classmethod
-    async def checkout(cls, db: AsyncSession, user_id: str, payload: CheckoutRequest) -> OrderResponse:
-        if payload.items:
-            line_items = [
-                {
-                    "product_id": i.product.id,
-                    "product_snapshot": i.product.model_dump(),
-                    "quantity": i.quantity,
-                    "selected_color": i.selected_color,
-                    "unit_price": i.product.price,
-                }
-                for i in payload.items
-            ]
-        else:
-            cart_rows = (
-                await db.scalars(select(CartItemModel).where(CartItemModel.user_id == user_id))
-            ).all()
-            if not cart_rows:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Cannot checkout with an empty cart",
-                )
-            line_items = [
-                {
-                    "product_id": row.product_id,
-                    "product_snapshot": row.product_snapshot,
-                    "quantity": row.quantity,
-                    "selected_color": row.selected_color,
-                    "unit_price": float(row.product_snapshot["price"]),
-                }
-                for row in cart_rows
-            ]
+    @staticmethod
+    async def _authorize_payment_via_gateway(
+        order_id: str,
+        total: float,
+        payload: CheckoutRequest,
+        auth_header: str | None,
+    ) -> tuple[str | None, str]:
+        """Verify or charge payment through payment_service (propagating OpenTelemetry traceparent)."""
+        settings = get_settings()
+        headers = {"Authorization": auth_header} if auth_header else {}
 
-        subtotal = round(sum(item["unit_price"] * item["quantity"] for item in line_items), 2)
-        discount_rate = PROMO_CODES.get((payload.promo_code or "").strip().upper(), 0.0)
-        discount = round(subtotal * discount_rate, 2)
-        taxable = max(0.0, subtotal - discount)
-        tax = round(taxable * 0.08, 2)
+        with tracer.start_as_current_span("order.payment.authorize") as span:
+            span.set_attribute("order.id", order_id)
+            span.set_attribute("payment.method", payload.payment_method)
+            span.set_attribute("payment.amount", total)
 
-        shipping_cost, delivery_days, carrier = SHIPPING_RATES[payload.shipping_method]
-        total = round(taxable + shipping_cost + tax, 2)
+            try:
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    if payload.payment_transaction_id:
+                        verify_resp = await client.get(
+                            f"{settings.PAYMENT_SERVICE_URL}/api/payments/{payload.payment_transaction_id}",
+                            headers=headers,
+                        )
+                        if verify_resp.status_code == 200:
+                            txn = verify_resp.json()
+                            if txn.get("status") != "succeeded":
+                                raise HTTPException(
+                                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                                    detail="Payment transaction has not succeeded",
+                                )
+                            return txn["id"], txn["status"]
 
-        now = datetime.now(timezone.utc)
-        est_date = now + timedelta(days=delivery_days)
-        order_id = f"SPH-{random.randint(100000, 999999)}"
-        tracking_number = f"TRK-{random.randint(1000000000, 9999999999)}"
-
-        order = OrderModel(
-            id=order_id,
-            user_id=user_id,
-            date=now.strftime("%b %d, %Y"),
-            status="processing",
-            tracking_number=tracking_number,
-            carrier=carrier,
-            shipping_address=payload.shipping_address.model_dump(),
-            shipping_method=payload.shipping_method,
-            payment_method=payload.payment_method,
-            card_last4=payload.card_last4,
-            subtotal=subtotal,
-            shipping_cost=shipping_cost,
-            discount=discount,
-            tax=tax,
-            total=total,
-            estimated_delivery=est_date.strftime("%a, %b %d, %Y"),
-        )
-        order.items = [OrderItemModel(**item) for item in line_items]
-        db.add(order)
-
-        # Clear persistent cart upon order placement
-        await db.execute(delete(CartItemModel).where(CartItemModel.user_id == user_id))
-        await db.commit()
-        await db.refresh(order)
-
-        # Future RabbitMQ scope: publish `order.created` event so catalog_service
-        # can decrement stock and notification_service can send email receipts asynchronously.
-        await get_event_bus().publish(
-            "order.created",
-            OrderCreatedEvent(
-                order_id=order.id,
-                user_id=user_id,
-                user_email=payload.shipping_address.email,
-                total_amount=order.total,
-                items=[
-                    OrderItemPayload(
-                        product_id=item["product_id"],
-                        quantity=item["quantity"],
-                        selected_color=item["selected_color"],
-                        unit_price=item["unit_price"],
+                    intent_resp = await client.post(
+                        f"{settings.PAYMENT_SERVICE_URL}/api/payments/intents",
+                        headers=headers,
+                        json={
+                            "amount": total,
+                            "currency": "USD",
+                            "payment_method": payload.payment_method,
+                            "order_id": order_id,
+                            "card_last4": payload.card_last4,
+                        },
                     )
-                    for item in line_items
-                ],
-            ),
-        )
-        return cls._to_order_response(order)
+                    if intent_resp.status_code >= 400:
+                        raise HTTPException(
+                            status_code=intent_resp.status_code,
+                            detail=intent_resp.json().get("detail", "Payment initialization failed"),
+                        )
+                    txn_id = intent_resp.json()["id"]
+
+                    confirm_resp = await client.post(
+                        f"{settings.PAYMENT_SERVICE_URL}/api/payments/{txn_id}/confirm",
+                        headers=headers,
+                        json={"card_last4": payload.card_last4},
+                    )
+                    if confirm_resp.status_code >= 400:
+                        raise HTTPException(
+                            status_code=confirm_resp.status_code,
+                            detail=confirm_resp.json().get("detail", "Payment declined"),
+                        )
+                    confirmed = confirm_resp.json()
+                    return confirmed["id"], confirmed["status"]
+            except httpx.RequestError as exc:
+                if settings.PAYMENT_MODE == "sandbox":
+                    logger.warning(
+                        "payment_service unreachable during sandbox checkout (%s); recording local sandbox txn",
+                        exc,
+                    )
+                    return payload.payment_transaction_id or f"txn_local_{order_id.lower()}", "succeeded"
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Payment Gateway service is unavailable",
+                ) from exc
+
+    @classmethod
+    async def checkout(
+        cls,
+        db: AsyncSession,
+        user_id: str,
+        payload: CheckoutRequest,
+        auth_header: str | None = None,
+    ) -> OrderResponse:
+        with tracer.start_as_current_span("order.service.checkout"):
+            if payload.items:
+                line_items = [
+                    {
+                        "product_id": i.product.id,
+                        "product_snapshot": i.product.model_dump(),
+                        "quantity": i.quantity,
+                        "selected_color": i.selected_color,
+                        "unit_price": i.product.price,
+                    }
+                    for i in payload.items
+                ]
+            else:
+                cart_rows = (
+                    await db.scalars(select(CartItemModel).where(CartItemModel.user_id == user_id))
+                ).all()
+                if not cart_rows:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Cannot checkout with an empty cart",
+                    )
+                line_items = [
+                    {
+                        "product_id": row.product_id,
+                        "product_snapshot": row.product_snapshot,
+                        "quantity": row.quantity,
+                        "selected_color": row.selected_color,
+                        "unit_price": float(row.product_snapshot["price"]),
+                    }
+                    for row in cart_rows
+                ]
+
+            subtotal = round(sum(item["unit_price"] * item["quantity"] for item in line_items), 2)
+            discount_rate = PROMO_CODES.get((payload.promo_code or "").strip().upper(), 0.0)
+            discount = round(subtotal * discount_rate, 2)
+            taxable = max(0.0, subtotal - discount)
+            tax = round(taxable * 0.08, 2)
+
+            shipping_cost, delivery_days, carrier = SHIPPING_RATES[payload.shipping_method]
+            total = round(taxable + shipping_cost + tax, 2)
+
+            now = datetime.now(timezone.utc)
+            est_date = now + timedelta(days=delivery_days)
+            order_id = f"SPH-{random.randint(100000, 999999)}"
+            tracking_number = f"TRK-{random.randint(1000000000, 9999999999)}"
+
+            payment_txn_id, payment_status = await cls._authorize_payment_via_gateway(
+                order_id=order_id,
+                total=total,
+                payload=payload,
+                auth_header=auth_header,
+            )
+
+            order = OrderModel(
+                id=order_id,
+                user_id=user_id,
+                date=now.strftime("%b %d, %Y"),
+                status="processing",
+                tracking_number=tracking_number,
+                carrier=carrier,
+                shipping_address=payload.shipping_address.model_dump(),
+                shipping_method=payload.shipping_method,
+                payment_method=payload.payment_method,
+                card_last4=payload.card_last4,
+                payment_transaction_id=payment_txn_id,
+                payment_status=payment_status,
+                subtotal=subtotal,
+                shipping_cost=shipping_cost,
+                discount=discount,
+                tax=tax,
+                total=total,
+                estimated_delivery=est_date.strftime("%a, %b %d, %Y"),
+            )
+            order.items = [OrderItemModel(**item) for item in line_items]
+            db.add(order)
+
+            # Clear persistent cart upon order placement
+            await db.execute(delete(CartItemModel).where(CartItemModel.user_id == user_id))
+            await db.commit()
+            await db.refresh(order)
+
+            set_span_attributes(
+                {
+                    "order.id": order.id,
+                    "order.total": order.total,
+                    "payment.transaction_id": payment_txn_id,
+                }
+            )
+
+            # Future RabbitMQ scope: publish `order.created` event
+            await get_event_bus().publish(
+                "order.created",
+                OrderCreatedEvent(
+                    order_id=order.id,
+                    user_id=user_id,
+                    user_email=payload.shipping_address.email,
+                    total_amount=order.total,
+                    items=[
+                        OrderItemPayload(
+                            product_id=item["product_id"],
+                            quantity=item["quantity"],
+                            selected_color=item["selected_color"],
+                            unit_price=item["unit_price"],
+                        )
+                        for item in line_items
+                    ],
+                ),
+            )
+            return cls._to_order_response(order)
 
     # ---------------- Order History & Details ----------------
     @classmethod

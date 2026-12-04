@@ -9,7 +9,10 @@ from microservices.auth_service.main import app as auth_app
 from microservices.catalog_service.main import app as catalog_app
 from microservices.gateway.controllers import router as gateway_router
 from microservices.gateway.middleware import RequestContextMiddleware, configure_cors
+from microservices.notification_service.main import app as notification_app
 from microservices.order_service.main import app as order_app
+from microservices.payment_service.main import app as payment_app
+from shared.telemetry import setup_telemetry
 
 logging.basicConfig(level=logging.INFO)
 
@@ -35,6 +38,7 @@ app = FastAPI(
 app.add_middleware(RequestContextMiddleware)
 configure_cors(app)
 app.include_router(gateway_router)
+setup_telemetry(app, service_name="api_gateway")
 
 
 def custom_openapi():
@@ -55,7 +59,7 @@ def custom_openapi():
     schemas = components.setdefault("schemas", {})
     security_schemes = components.setdefault("securitySchemes", {})
 
-    for sub_app in (auth_app, catalog_app, order_app):
+    for sub_app in (auth_app, catalog_app, order_app, payment_app, notification_app):
         sub_schema = sub_app.openapi()
         for path, path_item in sub_schema.get("paths", {}).items():
             if path == "/health":

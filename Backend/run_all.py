@@ -14,6 +14,8 @@ SERVICES = [
     ("auth_service", "microservices.auth_service.main:app", "8001"),
     ("catalog_service", "microservices.catalog_service.main:app", "8002"),
     ("order_service", "microservices.order_service.main:app", "8003"),
+    ("payment_service", "microservices.payment_service.main:app", "8004"),
+    ("notification_service", "microservices.notification_service.main:app", "8005"),
     ("api_gateway", "microservices.gateway.main:app", "8000"),
 ]
 

@@ -4,9 +4,10 @@ import logging
 from fastapi import FastAPI
 
 from microservices.auth_service.controllers import router as auth_router
-from microservices.auth_service.database import init_db
+from microservices.auth_service.database import engine, init_db
 from microservices.auth_service.middleware import RequestContextMiddleware, configure_cors
 from shared.events import get_event_bus
+from shared.telemetry import setup_telemetry
 
 logging.basicConfig(level=logging.INFO)
 
@@ -28,6 +29,7 @@ app = FastAPI(
 app.add_middleware(RequestContextMiddleware)
 configure_cors(app)
 app.include_router(auth_router)
+setup_telemetry(app, service_name="auth_service", engine=engine)
 
 
 @app.get("/health", tags=["Health"])

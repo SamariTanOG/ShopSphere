@@ -38,6 +38,8 @@ class OrderModel(Base):
     shipping_method: Mapped[str] = mapped_column(String(32), nullable=False)
     payment_method: Mapped[str] = mapped_column(String(32), nullable=False)
     card_last4: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    payment_transaction_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payment_status: Mapped[str] = mapped_column(String(32), default="succeeded", nullable=False)
     subtotal: Mapped[float] = mapped_column(Float, nullable=False)
     shipping_cost: Mapped[float] = mapped_column(Float, nullable=False)
     discount: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)

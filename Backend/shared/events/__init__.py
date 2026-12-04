@@ -1,8 +1,9 @@
-from shared.events.bus import EventBus, NoOpEventBus, RabbitMQEventBusStub, get_event_bus
+from shared.events.bus import EventBus, NoOpEventBus, RabbitMQEventBus, get_event_bus
 from shared.events.schemas import (
     BaseDomainEvent,
     OrderCreatedEvent,
     OrderStatusUpdatedEvent,
+    PaymentProcessedEvent,
     ProductStockChangedEvent,
     UserRegisteredEvent,
 )
@@ -10,11 +11,12 @@ from shared.events.schemas import (
 __all__ = [
     "EventBus",
     "NoOpEventBus",
-    "RabbitMQEventBusStub",
+    "RabbitMQEventBus",
     "get_event_bus",
     "BaseDomainEvent",
     "UserRegisteredEvent",
     "OrderCreatedEvent",
     "OrderStatusUpdatedEvent",
     "ProductStockChangedEvent",
+    "PaymentProcessedEvent",
 ]

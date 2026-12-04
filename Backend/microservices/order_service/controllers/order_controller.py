@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from microservices.order_service.database import get_db
@@ -74,9 +74,10 @@ async def checkout_order(
     payload: CheckoutRequest,
     current_user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    authorization: Annotated[str | None, Header()] = None,
 ) -> OrderResponse:
-    """Protected route: process payment & delivery details and create an order."""
-    return await OrderService.checkout(db, current_user.id, payload)
+    """Protected route: authorize payment via Payment Service and create an order."""
+    return await OrderService.checkout(db, current_user.id, payload, auth_header=authorization)
 
 
 # ---------------- Customer Order History & Detail Routes (Protected) ----------------

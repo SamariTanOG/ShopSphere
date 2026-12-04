@@ -53,3 +53,15 @@ class ProductStockChangedEvent(BaseDomainEvent):
     product_id: str
     new_stock_count: int
     in_stock: bool
+
+
+class PaymentProcessedEvent(BaseDomainEvent):
+    event_type: str = "payment.processed"
+    source_service: str = "payment_service"
+    transaction_id: str
+    order_id: str | None = None
+    user_id: str
+    provider: str
+    amount: float
+    currency: str
+    status: str

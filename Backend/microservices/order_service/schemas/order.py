@@ -74,6 +74,7 @@ class CheckoutRequest(BaseModel):
     shipping_method: ShippingMethodType = "standard"
     payment_method: PaymentMethodType = "credit_card"
     card_last4: str | None = Field(default=None, max_length=8)
+    payment_transaction_id: str | None = Field(default=None, max_length=64)
     promo_code: str | None = None
     items: list[CheckoutItemInput] | None = None
 
@@ -96,6 +97,8 @@ class OrderResponse(BaseModel):
     shipping_method: ShippingMethodType
     payment_method: PaymentMethodType
     card_last4: str | None = None
+    payment_transaction_id: str | None = None
+    payment_status: str = "succeeded"
     subtotal: float
     shipping_cost: float
     discount: float

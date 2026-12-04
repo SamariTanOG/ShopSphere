@@ -2,6 +2,7 @@ import httpx
 from fastapi import HTTPException, Request, Response, status
 
 from shared.config import get_settings
+from shared.telemetry import set_span_attributes
 
 
 class ProxyService:
@@ -14,6 +15,10 @@ class ProxyService:
             return settings.AUTH_SERVICE_URL
         if path.startswith("/api/products") or path.startswith("/api/wishlist"):
             return settings.CATALOG_SERVICE_URL
+        if path.startswith("/api/payments") or path.startswith("/api/admin/payments"):
+            return settings.PAYMENT_SERVICE_URL
+        if path.startswith("/api/notifications") or path.startswith("/api/admin/notifications"):
+            return settings.NOTIFICATION_SERVICE_URL
         if (
             path.startswith("/api/cart")
             or path.startswith("/api/orders")
@@ -31,6 +36,8 @@ class ProxyService:
         target_url = f"{base_url}{request.url.path}"
         if request.url.query:
             target_url = f"{target_url}?{request.url.query}"
+
+        set_span_attributes({"gateway.target_base_url": base_url, "gateway.target_url": target_url})
 
         headers = {
             k: v
@@ -72,6 +79,8 @@ class ProxyService:
             "auth_service": f"{settings.AUTH_SERVICE_URL}/health",
             "catalog_service": f"{settings.CATALOG_SERVICE_URL}/health",
             "order_service": f"{settings.ORDER_SERVICE_URL}/health",
+            "payment_service": f"{settings.PAYMENT_SERVICE_URL}/health",
+            "notification_service": f"{settings.NOTIFICATION_SERVICE_URL}/health",
         }
         results: dict[str, str] = {}
         for name, url in targets.items():

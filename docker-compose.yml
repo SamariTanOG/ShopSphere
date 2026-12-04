@@ -1,0 +1,191 @@
+x-backend-env: &backend-env
+  APP_ENV: production
+  JWT_SECRET_KEY: shopsphere-super-secret-dev-key-change-in-production
+  JWT_ALGORITHM: HS256
+  ACCESS_TOKEN_EXPIRE_MINUTES: 1440
+  AUTH_SERVICE_URL: http://auth-service:8001
+  CATALOG_SERVICE_URL: http://catalog-service:8002
+  ORDER_SERVICE_URL: http://order-service:8003
+  PAYMENT_SERVICE_URL: http://payment-service:8004
+  NOTIFICATION_SERVICE_URL: http://notification-service:8005
+  CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+  PAYMENT_MODE: sandbox
+  STRIPE_WEBHOOK_SECRET: whsec_shopsphere_sandbox_secret
+  OTEL_ENABLED: "true"
+  OTEL_CONSOLE_EXPORT: "false"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+  ENABLE_RABBITMQ: "true"
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+  RABBITMQ_EXCHANGE: shopsphere.events
+  RABBITMQ_FAIL_OPEN: "true"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: shopsphere-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shopsphere-net
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    container_name: shopsphere-jaeger
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    networks:
+      - shopsphere-net
+
+  auth-service:
+    build:
+      context: ./Backend
+      dockerfile: microservices/auth_service/Dockerfile
+    image: shopsphere/auth-service:latest
+    container_name: shopsphere-auth-service
+    ports:
+      - "8001:8001"
+    environment:
+      <<: *backend-env
+      AUTH_DATABASE_URL: sqlite+aiosqlite:////data/auth.db
+    volumes:
+      - auth_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - shopsphere-net
+
+  catalog-service:
+    build:
+      context: ./Backend
+      dockerfile: microservices/catalog_service/Dockerfile
+    image: shopsphere/catalog-service:latest
+    container_name: shopsphere-catalog-service
+    ports:
+      - "8002:8002"
+    environment:
+      <<: *backend-env
+      CATALOG_DATABASE_URL: sqlite+aiosqlite:////data/catalog.db
+    volumes:
+      - catalog_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - shopsphere-net
+
+  order-service:
+    build:
+      context: ./Backend
+      dockerfile: microservices/order_service/Dockerfile
+    image: shopsphere/order-service:latest
+    container_name: shopsphere-order-service
+    ports:
+      - "8003:8003"
+    environment:
+      <<: *backend-env
+      ORDER_DATABASE_URL: sqlite+aiosqlite:////data/orders.db
+    volumes:
+      - order_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+    networks:
+      - shopsphere-net
+
+  payment-service:
+    build:
+      context: ./Backend
+      dockerfile: microservices/payment_service/Dockerfile
+    image: shopsphere/payment-service:latest
+    container_name: shopsphere-payment-service
+    ports:
+      - "8004:8004"
+    environment:
+      <<: *backend-env
+      PAYMENT_DATABASE_URL: sqlite+aiosqlite:////data/payments.db
+    volumes:
+      - payment_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - shopsphere-net
+
+  notification-service:
+    build:
+      context: ./Backend
+      dockerfile: microservices/notification_service/Dockerfile
+    image: shopsphere/notification-service:latest
+    container_name: shopsphere-notification-service
+    ports:
+      - "8005:8005"
+    environment:
+      <<: *backend-env
+      NOTIFICATION_DATABASE_URL: sqlite+aiosqlite:////data/notifications.db
+    volumes:
+      - notification_data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - shopsphere-net
+
+  api-gateway:
+    build:
+      context: ./Backend
+      dockerfile: microservices/gateway/Dockerfile
+    image: shopsphere/api-gateway:latest
+    container_name: shopsphere-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      <<: *backend-env
+    depends_on:
+      - auth-service
+      - catalog-service
+      - order-service
+      - payment-service
+      - notification-service
+    networks:
+      - shopsphere-net
+
+  web:
+    build:
+      context: ./Web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    image: shopsphere/web:latest
+    container_name: shopsphere-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - shopsphere-net
+
+volumes:
+  auth_data:
+  catalog_data:
+  order_data:
+  payment_data:
+  notification_data:
+
+networks:
+  shopsphere-net:
+    driver: bridge
