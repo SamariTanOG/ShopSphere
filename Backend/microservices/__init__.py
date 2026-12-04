@@ -1,0 +1,1 @@
+"""ShopSphere Auth & Identity Microservice."""
