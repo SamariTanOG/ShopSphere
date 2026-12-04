@@ -141,15 +141,28 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     if (!validate()) return;
 
     setIsProcessing(true);
+    const cardLast4 =
+      paymentMethod === 'credit_card'
+        ? cardNumber.replace(/\s/g, '').slice(-4) || '8829'
+        : undefined;
+
     try {
+      // 1. Initialize & confirm payment via Payment Gateway microservice
+      const intent = await api.createPaymentIntent({
+        amount: Number(total.toFixed(2)),
+        currency: 'USD',
+        paymentMethod,
+        cardLast4,
+      });
+      const confirmedPayment = await api.confirmPayment(intent.id, cardLast4);
+
+      // 2. Finalize order with verified paymentTransactionId
       const createdOrder = await api.checkout({
         shippingAddress,
         shippingMethod,
         paymentMethod,
-        cardLast4:
-          paymentMethod === 'credit_card'
-            ? cardNumber.replace(/\s/g, '').slice(-4) || '8829'
-            : undefined,
+        cardLast4,
+        paymentTransactionId: confirmedPayment.id,
         promoCode: appliedDiscountRate > 0 ? promoCode.trim() : undefined,
         items,
       });

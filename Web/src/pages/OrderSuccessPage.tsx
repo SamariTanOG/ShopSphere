@@ -118,6 +118,9 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({
                   ? `Card ending in •••• ${order.cardLast4 || '4242'}`
                   : order.paymentMethod.toUpperCase()}
               </p>
+              {order.paymentTransactionId && (
+                <p className="snapshot-contact">Txn ID: {order.paymentTransactionId}</p>
+              )}
               <p className="status-paid-badge">✓ Paid in Full</p>
             </div>
           </div>

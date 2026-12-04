@@ -10,7 +10,9 @@ import type {
 } from '../types';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') || 'http://127.0.0.1:8000';
+  import.meta.env.VITE_API_BASE_URL !== undefined
+    ? import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '')
+    : 'http://127.0.0.1:8000';
 
 const TOKEN_STORAGE_KEY = 'shopsphere-token';
 
@@ -128,6 +130,8 @@ export function mapOrderFromApi(raw: any): Order {
     shippingMethod: raw.shipping_method as ShippingMethod,
     paymentMethod: raw.payment_method as PaymentMethod,
     cardLast4: raw.card_last4 ?? undefined,
+    paymentTransactionId: raw.payment_transaction_id ?? undefined,
+    paymentStatus: raw.payment_status ?? undefined,
     subtotal: Number(raw.subtotal),
     shippingCost: Number(raw.shipping_cost),
     discount: Number(raw.discount),
@@ -311,11 +315,49 @@ export const api = {
     });
   },
 
+  // Payment Gateway
+  async createPaymentIntent(payload: {
+    amount: number;
+    currency?: string;
+    paymentMethod: PaymentMethod;
+    cardLast4?: string;
+  }): Promise<{
+    id: string;
+    provider: string;
+    provider_intent_id: string;
+    client_secret: string;
+    status: string;
+    trace_id?: string;
+  }> {
+    return request('/api/payments/intents', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: payload.amount,
+        currency: payload.currency || 'USD',
+        payment_method: payload.paymentMethod,
+        card_last4: payload.cardLast4 ?? null,
+      }),
+    });
+  },
+
+  async confirmPayment(transactionId: string, cardLast4?: string): Promise<{
+    id: string;
+    status: string;
+    provider: string;
+    trace_id?: string;
+  }> {
+    return request(`/api/payments/${transactionId}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ card_last4: cardLast4 ?? null }),
+    });
+  },
+
   async checkout(payload: {
     shippingAddress: ShippingAddress;
     shippingMethod: ShippingMethod;
     paymentMethod: PaymentMethod;
     cardLast4?: string;
+    paymentTransactionId?: string;
     promoCode?: string;
     items: CartItem[];
   }): Promise<Order> {
@@ -336,6 +378,7 @@ export const api = {
         shipping_method: payload.shippingMethod,
         payment_method: payload.paymentMethod,
         card_last4: payload.cardLast4 ?? null,
+        payment_transaction_id: payload.paymentTransactionId ?? null,
         promo_code: payload.promoCode || null,
         items: payload.items.map((item) => ({
           product: mapProductToSnapshot(item.product),

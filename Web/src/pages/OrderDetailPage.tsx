@@ -223,6 +223,9 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
                 ? `Credit Card (ending in •••• ${order.cardLast4 || '8829'})`
                 : order.paymentMethod.toUpperCase()}
             </p>
+            {order.paymentTransactionId && (
+              <p className="block-contact">Txn ID: {order.paymentTransactionId}</p>
+            )}
             <span className="paid-status-chip">✓ Paid in Full</span>
           </div>
 

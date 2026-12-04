@@ -78,6 +78,8 @@ export interface Order {
   shippingMethod: ShippingMethod;
   paymentMethod: PaymentMethod;
   cardLast4?: string;
+  paymentTransactionId?: string;
+  paymentStatus?: string;
   subtotal: number;
   shippingCost: number;
   discount: number;
